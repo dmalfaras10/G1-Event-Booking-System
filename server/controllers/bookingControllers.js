@@ -1,185 +1,277 @@
 const crypto = require("crypto");
+const mongoose = require("mongoose");
+const Event = require("../models/Event");
 const Booking = require("../models/Booking");
-const Seat = require("../models/Seat");
 const Ticket = require("../models/Ticket");
+const { errorHandler } = require("../auth");
 
 const MAX_SEATS_PER_ORDER = 6;
 const HOLD_DURATION_MINUTES = 10;
 
-// Helper: Generate readable booking reference (e.g., GONE-8492A)
+// Helpers (aligned with adminEventControllers.js conventions)
+const bodyOf = (req) => req.body || {};
+const hasValidId = (value) => mongoose.isObjectIdOrHexString(value);
+
 const generateBookingRef = () => {
   return `GONE-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
 };
 
-// Helper: Generate unique e-ticket code (e.g., G1-A1B2-001)
 const generateTicketCode = (index) => {
   const randomPart = crypto.randomBytes(3).toString("hex").toUpperCase();
   return `G1-${randomPart}-${String(index + 1).padStart(3, "0")}`;
 };
 
-// Helper: Release expired seat holds & cancel expired pending bookings for an event
+// Release timed checkout holds whose expiresAt has passed (leaves manual admin holds intact)
 const releaseExpiredHolds = async (eventId = null) => {
   const now = new Date();
-  const seatFilter = { seatStatus: "hold", expiresAt: { $lte: now } };
+  const eventFilter = {
+    "tickets.seats": {
+      $elemMatch: { status: "hold", expiresAt: { $lte: now } },
+    },
+  };
   const bookingFilter = { bookingStatus: "pending", expiresAt: { $lte: now } };
 
   if (eventId) {
-    seatFilter.event_id = eventId;
-    bookingFilter.event_id = eventId;
+    eventFilter._id = new mongoose.Types.ObjectId(eventId);
+    bookingFilter.event_id = new mongoose.Types.ObjectId(eventId);
   }
 
   await Promise.all([
-    Seat.updateMany(seatFilter, {
-      $set: { seatStatus: "available", lockedBy: null, expiresAt: null },
-    }),
+    Event.updateMany(
+      eventFilter,
+      {
+        $set: {
+          "tickets.$[].seats.$[seat].status": "available",
+          "tickets.$[].seats.$[seat].lockedBy": null,
+          "tickets.$[].seats.$[seat].expiresAt": null,
+        },
+      },
+      {
+        arrayFilters: [
+          { "seat.status": "hold", "seat.expiresAt": { $lte: now } },
+        ],
+      },
+    ),
     Booking.updateMany(bookingFilter, {
       $set: { bookingStatus: "cancelled", expiresAt: null },
     }),
   ]);
 };
 
+// Update embedded seat statuses inside Event for every item in a booking
+const updateEventSeats = async (eventId, items, seatUpdate) => {
+  const eventObjId = new mongoose.Types.ObjectId(eventId);
+
+  await Promise.all(
+    items.map((item) =>
+      Event.updateOne(
+        { _id: eventObjId },
+        {
+          $set: {
+            "tickets.$[tier].seats.$[seat].status": seatUpdate.status,
+            "tickets.$[tier].seats.$[seat].lockedBy": seatUpdate.lockedBy,
+            "tickets.$[tier].seats.$[seat].expiresAt": seatUpdate.expiresAt,
+          },
+        },
+        {
+          arrayFilters: [
+            { "tier._id": new mongoose.Types.ObjectId(item.ticketType_id) },
+            { "seat.code": { $in: item.seatCodes } },
+          ],
+        },
+      ),
+    ),
+  );
+};
+
 // =========================================================================
-// 1. GET SEATS FOR AN EVENT (Seat Selection Map)
+// 1. GET LIVE TIERS & SEATS FOR AN EVENT (SeatSelection.vue)
 //    GET /bookings/events/:eventId/seats
 // =========================================================================
 module.exports.getEventSeats = async (req, res) => {
   try {
     const { eventId } = req.params;
+    if (!hasValidId(eventId)) {
+      return res
+        .status(400)
+        .send({ success: false, message: "Invalid event id." });
+    }
+
     await releaseExpiredHolds(eventId);
 
-    const seats = await Seat.find({ event_id: eventId, isActive: true }).sort({
-      seatSection: 1,
-      seatRow: 1,
-      seatNumber: 1,
-    });
+    const event = await Event.findById(eventId).select(
+      "name artist date status venueName address venueCapacity tickets",
+    );
 
-    return res.status(200).json({ seats });
-  } catch (error) {
-    console.error("Error fetching event seats:", error);
-    return res.status(500).json({
-      message: "Failed to retrieve event seats",
-      error: error.message,
+    if (!event) {
+      return res
+        .status(404)
+        .send({ success: false, message: "Event not found." });
+    }
+
+    return res.status(200).send({
+      success: true,
+      message: "Event seats retrieved successfully.",
+      event,
+      tickets: event.tickets,
     });
+  } catch (error) {
+    return errorHandler(error, req, res);
   }
 };
 
 // =========================================================================
-// 2. CREATE BOOKING & LOCK SELECTED SEATS (Temporary Hold)
+// 2. CREATE BOOKING & ATOMICALLY LOCK SELECTED SEATS (10-min Hold)
 //    POST /bookings
-//    Body: { event_id, ticketType_id, ticketType, ticketPrice, seat_ids: [] }
+//    Body: { event_id, ticketType_id, seatCodes: ["A-1", "A-2"] }
 // =========================================================================
 module.exports.createBooking = async (req, res) => {
   try {
-    const userId = req.user.id;
-    const { event_id, ticketType_id, ticketType, ticketPrice, seat_ids } =
-      req.body;
+    const userId = new mongoose.Types.ObjectId(req.user.id);
+    const { event_id, ticketType_id, seatCodes } = bodyOf(req);
 
-    if (!event_id || !ticketType_id || !ticketType || ticketPrice == null) {
-      return res.status(400).json({
-        message:
-          "event_id, ticketType_id, ticketType, and ticketPrice are required.",
+    if (!hasValidId(event_id) || !hasValidId(ticketType_id)) {
+      return res.status(400).send({
+        success: false,
+        message: "Valid event_id and ticketType_id are required.",
       });
     }
 
-    if (!Array.isArray(seat_ids) || seat_ids.length === 0) {
-      return res
-        .status(400)
-        .json({ message: "Please select at least one seat." });
+    if (!Array.isArray(seatCodes) || seatCodes.length === 0) {
+      return res.status(400).send({
+        success: false,
+        message: "Please select at least one seat.",
+      });
     }
 
-    if (seat_ids.length > MAX_SEATS_PER_ORDER) {
-      return res.status(400).json({
+    const uniqueSeatCodes = [
+      ...new Set(
+        seatCodes.map((c) => String(c).trim().toUpperCase()).filter(Boolean),
+      ),
+    ];
+
+    if (uniqueSeatCodes.length === 0) {
+      return res.status(400).send({
+        success: false,
+        message: "Please provide valid seat codes.",
+      });
+    }
+
+    if (uniqueSeatCodes.length > MAX_SEATS_PER_ORDER) {
+      return res.status(400).send({
+        success: false,
         message: `You can only reserve up to ${MAX_SEATS_PER_ORDER} seats per order.`,
       });
     }
 
-    if (Number(ticketPrice) < 0) {
-      return res
-        .status(400)
-        .json({ message: "Ticket price cannot be negative." });
-    }
-
-    // Deduplicate requested seat IDs
-    const uniqueSeatIds = [...new Set(seat_ids.map(String))];
-
-    // Clear any stale holds first
     await releaseExpiredHolds(event_id);
 
-    // Verify all seats exist for this event and belong to the chosen tier
-    const seatDocs = await Seat.find({
-      _id: { $in: uniqueSeatIds },
-      event_id,
-      ticketType_id,
-      isActive: true,
-    });
+    // Fetch authoritative event & ticket tier data from MongoDB
+    const event = await Event.findById(event_id);
+    if (!event) {
+      return res
+        .status(404)
+        .send({ success: false, message: "Event not found." });
+    }
 
-    if (seatDocs.length !== uniqueSeatIds.length) {
-      return res.status(404).json({
-        message:
-          "One or more selected seats do not exist for this event or ticket tier.",
+    if (!["Upcoming", "Live"].includes(event.status)) {
+      return res.status(400).send({
+        success: false,
+        message: `Bookings are closed because this event is ${event.status}.`,
       });
     }
 
-    // Concurrency-safe seat lock
+    const tier = event.tickets.id(ticketType_id);
+    if (!tier) {
+      return res
+        .status(404)
+        .send({ success: false, message: "Ticket tier not found." });
+    }
+
+    // Confirm all requested seat codes exist inside this tier
+    const tierSeatMap = new Map(
+      tier.seats.map((s) => [s.code.toUpperCase(), s]),
+    );
+    const missingCodes = uniqueSeatCodes.filter(
+      (code) => !tierSeatMap.has(code),
+    );
+
+    if (missingCodes.length > 0) {
+      return res.status(404).send({
+        success: false,
+        message: `Seat(s) not found in ${tier.ticketType}: ${missingCodes.join(", ")}`,
+      });
+    }
+
+    // Concurrency-safe atomic lock: succeeds only if ALL requested seats are free
     const now = new Date();
     const holdExpiresAt = new Date(
       now.getTime() + HOLD_DURATION_MINUTES * 60 * 1000,
     );
+    const tierObjId = new mongoose.Types.ObjectId(ticketType_id);
 
-    const lockResult = await Seat.updateMany(
+    const lockedEvent = await Event.findOneAndUpdate(
       {
-        _id: { $in: uniqueSeatIds },
-        event_id,
-        isActive: true,
-        $or: [
-          { seatStatus: "available" },
-          { seatStatus: "hold", expiresAt: { $lte: now } },
-          { seatStatus: "hold", lockedBy: userId },
-        ],
+        _id: event._id,
+        status: { $in: ["Upcoming", "Live"] },
+        tickets: {
+          $elemMatch: {
+            _id: tierObjId,
+            $and: uniqueSeatCodes.map((code) => ({
+              seats: {
+                $elemMatch: {
+                  code,
+                  $or: [
+                    { status: "available" },
+                    { status: "hold", expiresAt: { $lte: now } },
+                    { status: "hold", lockedBy: userId },
+                  ],
+                },
+              },
+            })),
+          },
+        },
       },
       {
         $set: {
-          seatStatus: "hold",
-          lockedBy: userId,
-          expiresAt: holdExpiresAt,
+          "tickets.$[tier].seats.$[seat].status": "hold",
+          "tickets.$[tier].seats.$[seat].lockedBy": userId,
+          "tickets.$[tier].seats.$[seat].expiresAt": holdExpiresAt,
         },
+      },
+      {
+        arrayFilters: [
+          { "tier._id": tierObjId },
+          { "seat.code": { $in: uniqueSeatCodes } },
+        ],
+        returnDocument: "after",
       },
     );
 
-    // Roll back partial lock if another user grabbed a seat simultaneously
-    if (lockResult.matchedCount !== uniqueSeatIds.length) {
-      await Seat.updateMany(
-        {
-          _id: { $in: uniqueSeatIds },
-          lockedBy: userId,
-          expiresAt: holdExpiresAt,
-        },
-        { $set: { seatStatus: "available", lockedBy: null, expiresAt: null } },
-      );
-      return res.status(409).json({
+    if (!lockedEvent) {
+      return res.status(409).send({
+        success: false,
         message:
-          "One or more selected seats are already booked or held by another user.",
+          "One or more selected seats are already booked, blocked, or held by another user.",
       });
     }
 
-    const quantity = uniqueSeatIds.length;
-    const unitPrice = Number(ticketPrice);
+    // Calculate totals strictly from the Event document's tier price
+    const quantity = uniqueSeatCodes.length;
+    const unitPrice = Number(tier.price);
     const totalAmount = unitPrice * quantity;
-    const seatCodes = seatDocs.map((s) => s.seatCode);
-    const seatSection = seatDocs[0]?.seatSection || "";
 
     const newBooking = new Booking({
       user_id: userId,
-      event_id,
+      event_id: event._id,
       items: [
         {
-          ticketType_id,
-          ticketType,
-          seatSection,
+          ticketType_id: tier._id,
+          ticketType: tier.ticketType,
+          seatSection: tier.seatSection,
           ticketQuantity: quantity,
           ticketPrice: unitPrice,
-          seat_ids: uniqueSeatIds,
-          seatCodes,
+          seatCodes: uniqueSeatCodes,
         },
       ],
       bookingStatus: "pending",
@@ -190,41 +282,47 @@ module.exports.createBooking = async (req, res) => {
 
     const savedBooking = await newBooking.save();
 
-    return res.status(201).json({
+    return res.status(201).send({
+      success: true,
       message: "Seats locked and pending booking created.",
       booking: savedBooking,
     });
   } catch (error) {
-    console.error("Error creating booking:", error);
-    return res
-      .status(500)
-      .json({ message: "Failed to create booking", error: error.message });
+    return errorHandler(error, req, res);
   }
 };
 
 // =========================================================================
-// 3. CONFIRM BOOKING & GENERATE DIGITAL E-TICKETS (After Checkout Payment)
+// 3. CONFIRM BOOKING & ISSUE DIGITAL E-TICKETS (After Checkout Payment)
 //    PATCH /bookings/:id/confirm
 // =========================================================================
 module.exports.confirmBooking = async (req, res) => {
   try {
     const { id } = req.params;
-    const userId = req.user.id;
+    if (!hasValidId(id)) {
+      return res
+        .status(400)
+        .send({ success: false, message: "Invalid booking id." });
+    }
 
     const booking = await Booking.findById(id);
     if (!booking) {
-      return res.status(404).json({ message: "Booking not found." });
+      return res
+        .status(404)
+        .send({ success: false, message: "Booking not found." });
     }
 
-    if (String(booking.user_id) !== String(userId) && !req.user.isAdmin) {
-      return res
-        .status(403)
-        .json({ message: "Access denied. You do not own this booking." });
+    if (String(booking.user_id) !== String(req.user.id) && !req.user.isAdmin) {
+      return res.status(403).send({
+        success: false,
+        message: "Access denied. You do not own this booking.",
+      });
     }
 
     if (booking.bookingStatus === "confirmed") {
       const existingTickets = await Ticket.find({ booking_id: booking._id });
-      return res.status(200).json({
+      return res.status(200).send({
+        success: true,
         message: "Booking is already confirmed.",
         booking,
         tickets: existingTickets,
@@ -232,47 +330,47 @@ module.exports.confirmBooking = async (req, res) => {
     }
 
     if (booking.bookingStatus !== "pending") {
-      return res.status(400).json({
+      return res.status(400).send({
+        success: false,
         message: `Cannot confirm a booking with status "${booking.bookingStatus}".`,
       });
     }
 
-    // Check if the seat hold timer has expired
     if (booking.expiresAt && new Date() > booking.expiresAt) {
       await releaseExpiredHolds(booking.event_id);
-      return res.status(410).json({
+      return res.status(410).send({
+        success: false,
         message:
           "Your seat hold timer has expired. Please select your seats again.",
       });
     }
 
-    // Mark all seats in this booking as sold
-    const allSeatIds = booking.items.flatMap((item) => item.seat_ids);
-    await Seat.updateMany(
-      { _id: { $in: allSeatIds }, lockedBy: booking.user_id },
-      { $set: { seatStatus: "sold", expiresAt: null } },
-    );
+    // Mark embedded seats as sold inside Event
+    await updateEventSeats(booking.event_id, booking.items, {
+      status: "sold",
+      lockedBy: booking.user_id,
+      expiresAt: null,
+    });
 
-    // Update booking to confirmed
     booking.bookingStatus = "confirmed";
     booking.expiresAt = null;
     await booking.save();
 
-    // Generate individual Ticket documents (1 per seat)
+    // Generate 1 Ticket document per seat
     const ticketsToInsert = [];
-    let ticketCounter = 0;
+    let counter = 0;
 
     for (const item of booking.items) {
-      for (let i = 0; i < item.seat_ids.length; i++) {
+      for (const seatCode of item.seatCodes) {
         ticketsToInsert.push({
           booking_id: booking._id,
           user_id: booking.user_id,
           event_id: booking.event_id,
           ticketType_id: item.ticketType_id,
           ticketType: item.ticketType,
-          seat_id: item.seat_ids[i],
-          seatCode: item.seatCodes[i] || "",
-          ticketCode: generateTicketCode(ticketCounter++),
+          seatSection: item.seatSection,
+          seatCode,
+          ticketCode: generateTicketCode(counter++),
           ticketStatus: "valid",
         });
       }
@@ -280,21 +378,19 @@ module.exports.confirmBooking = async (req, res) => {
 
     const issuedTickets = await Ticket.insertMany(ticketsToInsert);
 
-    return res.status(200).json({
+    return res.status(200).send({
+      success: true,
       message: "Booking confirmed and digital e-tickets issued.",
       booking,
       tickets: issuedTickets,
     });
   } catch (error) {
-    console.error("Error confirming booking:", error);
-    return res
-      .status(500)
-      .json({ message: "Failed to confirm booking", error: error.message });
+    return errorHandler(error, req, res);
   }
 };
 
 // =========================================================================
-// 4. GET AUTHENTICATED USER'S BOOKINGS (My Tickets / Booking History)
+// 4. GET AUTHENTICATED USER'S BOOKINGS (MyTicket.vue)
 //    GET /bookings
 // =========================================================================
 module.exports.getMyBookings = async (req, res) => {
@@ -302,13 +398,9 @@ module.exports.getMyBookings = async (req, res) => {
     await releaseExpiredHolds();
 
     const bookings = await Booking.find({ user_id: req.user.id })
-      .populate(
-        "event_id",
-        "eventName name venueName address eventStartDateTime date eventImage image",
-      )
+      .populate("event_id", "name artist date venueName address image status")
       .sort({ createdAt: -1 });
 
-    // Attach issued tickets to each booking
     const bookingIds = bookings.map((b) => b._id);
     const tickets = await Ticket.find({ booking_id: { $in: bookingIds } });
 
@@ -324,12 +416,13 @@ module.exports.getMyBookings = async (req, res) => {
       tickets: ticketsByBooking[String(b._id)] || [],
     }));
 
-    return res.status(200).json({ bookings: result });
+    return res.status(200).send({
+      success: true,
+      message: "Bookings retrieved successfully.",
+      bookings: result,
+    });
   } catch (error) {
-    console.error("Error fetching user bookings:", error);
-    return res
-      .status(500)
-      .json({ message: "Failed to fetch bookings", error: error.message });
+    return errorHandler(error, req, res);
   }
 };
 
@@ -339,88 +432,121 @@ module.exports.getMyBookings = async (req, res) => {
 // =========================================================================
 module.exports.getBookingById = async (req, res) => {
   try {
+    if (!hasValidId(req.params.id)) {
+      return res
+        .status(400)
+        .send({ success: false, message: "Invalid booking id." });
+    }
+
     const booking = await Booking.findById(req.params.id)
-      .populate("event_id")
+      .populate("event_id", "name artist date venueName address image status")
       .populate("user_id", "firstName lastName email mobileNo");
 
     if (!booking) {
-      return res.status(404).json({ message: "Booking not found." });
+      return res
+        .status(404)
+        .send({ success: false, message: "Booking not found." });
     }
 
     const ownerId = booking.user_id?._id || booking.user_id;
     if (String(ownerId) !== String(req.user.id) && !req.user.isAdmin) {
-      return res
-        .status(403)
-        .json({ message: "Access denied. You do not own this booking." });
+      return res.status(403).send({
+        success: false,
+        message: "Access denied. You do not own this booking.",
+      });
     }
 
     const tickets = await Ticket.find({ booking_id: booking._id });
 
-    return res.status(200).json({ booking, tickets });
+    return res.status(200).send({
+      success: true,
+      message: "Booking retrieved successfully.",
+      booking,
+      tickets,
+    });
   } catch (error) {
-    console.error("Error fetching booking details:", error);
-    return res
-      .status(500)
-      .json({ message: "Failed to fetch booking", error: error.message });
+    return errorHandler(error, req, res);
   }
 };
 
 // =========================================================================
-// 6. GET E-TICKETS FOR A SPECIFIC BOOKING
+// 6. GET E-TICKETS FOR A BOOKING
 //    GET /bookings/:id/tickets
 // =========================================================================
 module.exports.getBookingTickets = async (req, res) => {
   try {
+    if (!hasValidId(req.params.id)) {
+      return res
+        .status(400)
+        .send({ success: false, message: "Invalid booking id." });
+    }
+
     const booking = await Booking.findById(req.params.id);
     if (!booking) {
-      return res.status(404).json({ message: "Booking not found." });
+      return res
+        .status(404)
+        .send({ success: false, message: "Booking not found." });
     }
 
     if (String(booking.user_id) !== String(req.user.id) && !req.user.isAdmin) {
-      return res.status(403).json({ message: "Access denied." });
+      return res
+        .status(403)
+        .send({ success: false, message: "Access denied." });
     }
 
     const tickets = await Ticket.find({ booking_id: booking._id }).populate(
       "event_id",
-      "eventName name venueName eventStartDateTime date",
+      "name artist date venueName address",
     );
 
-    return res.status(200).json({ bookingRef: booking.bookingRef, tickets });
+    return res.status(200).send({
+      success: true,
+      message: "Tickets retrieved successfully.",
+      bookingRef: booking.bookingRef,
+      tickets,
+    });
   } catch (error) {
-    console.error("Error fetching tickets:", error);
-    return res
-      .status(500)
-      .json({ message: "Failed to fetch tickets", error: error.message });
+    return errorHandler(error, req, res);
   }
 };
 
 // =========================================================================
-// 7. CANCEL BOOKING & RELEASE SEATS (User or Admin)
+// 7. CANCEL BOOKING & RELEASE SEATS BACK TO EVENT
 //    PATCH /bookings/:id/cancel
 // =========================================================================
 module.exports.cancelBooking = async (req, res) => {
   try {
+    if (!hasValidId(req.params.id)) {
+      return res
+        .status(400)
+        .send({ success: false, message: "Invalid booking id." });
+    }
+
     const booking = await Booking.findById(req.params.id);
     if (!booking) {
-      return res.status(404).json({ message: "Booking not found." });
+      return res
+        .status(404)
+        .send({ success: false, message: "Booking not found." });
     }
 
     if (String(booking.user_id) !== String(req.user.id) && !req.user.isAdmin) {
-      return res.status(403).json({ message: "Access denied." });
+      return res
+        .status(403)
+        .send({ success: false, message: "Access denied." });
     }
 
     if (booking.bookingStatus === "cancelled") {
-      return res.status(400).json({ message: "Booking is already cancelled." });
+      return res
+        .status(400)
+        .send({ success: false, message: "Booking is already cancelled." });
     }
 
-    const allSeatIds = booking.items.flatMap((item) => item.seat_ids);
-
-    // Release seats back to available inventory & invalidate tickets
     await Promise.all([
-      Seat.updateMany(
-        { _id: { $in: allSeatIds } },
-        { $set: { seatStatus: "available", lockedBy: null, expiresAt: null } },
-      ),
+      updateEventSeats(booking.event_id, booking.items, {
+        status: "available",
+        lockedBy: null,
+        expiresAt: null,
+      }),
       Ticket.updateMany(
         { booking_id: booking._id },
         { $set: { ticketStatus: "cancelled" } },
@@ -431,124 +557,137 @@ module.exports.cancelBooking = async (req, res) => {
     booking.expiresAt = null;
     await booking.save();
 
-    return res.status(200).json({
+    return res.status(200).send({
+      success: true,
       message: "Booking cancelled and seats released.",
       booking,
     });
   } catch (error) {
-    console.error("Error cancelling booking:", error);
-    return res
-      .status(500)
-      .json({ message: "Failed to cancel booking", error: error.message });
+    return errorHandler(error, req, res);
   }
 };
 
 // =========================================================================
-// 8. VOLUNTARILY RELEASE / DELETE PENDING SEAT HOLD
+// 8. DELETE / RELEASE PENDING HOLD (OR ADMIN DELETE)
 //    DELETE /bookings/:id
 // =========================================================================
 module.exports.releaseBookingHold = async (req, res) => {
   try {
+    if (!hasValidId(req.params.id)) {
+      return res
+        .status(400)
+        .send({ success: false, message: "Invalid booking id." });
+    }
+
     const booking = await Booking.findById(req.params.id);
     if (!booking) {
-      return res.status(404).json({ message: "Booking not found." });
+      return res
+        .status(404)
+        .send({ success: false, message: "Booking not found." });
     }
 
     if (String(booking.user_id) !== String(req.user.id) && !req.user.isAdmin) {
-      return res.status(403).json({ message: "Access denied." });
+      return res
+        .status(403)
+        .send({ success: false, message: "Access denied." });
     }
 
     if (booking.bookingStatus !== "pending" && !req.user.isAdmin) {
-      return res.status(400).json({
+      return res.status(400).send({
+        success: false,
         message:
           "Only pending seat holds can be deleted directly. Use cancel for confirmed bookings.",
       });
     }
 
-    const allSeatIds = booking.items.flatMap((item) => item.seat_ids);
-
     await Promise.all([
-      Seat.updateMany(
-        { _id: { $in: allSeatIds } },
-        { $set: { seatStatus: "available", lockedBy: null, expiresAt: null } },
-      ),
+      updateEventSeats(booking.event_id, booking.items, {
+        status: "available",
+        lockedBy: null,
+        expiresAt: null,
+      }),
       Ticket.deleteMany({ booking_id: booking._id }),
       Booking.findByIdAndDelete(booking._id),
     ]);
 
-    return res.status(200).json({
+    return res.status(200).send({
+      success: true,
       message: "Booking removed and associated seats released.",
     });
   } catch (error) {
-    console.error("Error deleting booking:", error);
-    return res
-      .status(500)
-      .json({ message: "Failed to remove booking", error: error.message });
+    return errorHandler(error, req, res);
   }
 };
 
 // =========================================================================
-// 9. ADMIN: GET ALL USER BOOKINGS (For AdminUserBookings.vue)
+// 9. ADMIN: GET ALL BOOKINGS (AdminUserBookings.vue)
 //    GET /bookings/admin/all
 // =========================================================================
 module.exports.getAllBookingsAdmin = async (req, res) => {
   try {
     await releaseExpiredHolds();
 
-    const { status } = req.query;
     const filter = {};
-    if (status) {
-      filter.bookingStatus = status.toLowerCase();
+    if (req.query.status) {
+      filter.bookingStatus = String(req.query.status).toLowerCase();
     }
 
     const bookings = await Booking.find(filter)
       .populate("user_id", "firstName lastName email mobileNo")
-      .populate("event_id", "eventName name eventStartDateTime date venueName")
+      .populate("event_id", "name artist date venueName address status")
       .sort({ createdAt: -1 });
 
-    return res.status(200).json({ bookings });
+    return res.status(200).send({
+      success: true,
+      message: "All bookings retrieved successfully.",
+      bookings,
+    });
   } catch (error) {
-    console.error("Error fetching all bookings:", error);
-    return res
-      .status(500)
-      .json({ message: "Failed to fetch all bookings", error: error.message });
+    return errorHandler(error, req, res);
   }
 };
 
 // =========================================================================
-// 10. ADMIN: OVERRIDE / UPDATE BOOKING STATUS (For AdminUserBookings.vue)
+// 10. ADMIN: OVERRIDE BOOKING STATUS (AdminUserBookings.vue)
 //     PATCH /bookings/admin/:id/status
-//     Body: { bookingStatus: "pending" | "confirmed" | "cancelled" | "refunded" }
 // =========================================================================
 module.exports.updateBookingStatusAdmin = async (req, res) => {
   try {
-    const { bookingStatus } = req.body;
+    if (!hasValidId(req.params.id)) {
+      return res
+        .status(400)
+        .send({ success: false, message: "Invalid booking id." });
+    }
+
+    const { bookingStatus } = bodyOf(req);
     const allowed = ["pending", "confirmed", "cancelled", "refunded"];
 
-    if (!bookingStatus || !allowed.includes(bookingStatus.toLowerCase())) {
-      return res.status(400).json({
-        message: `Invalid status. Allowed values: ${allowed.join(", ")}`,
+    if (
+      !bookingStatus ||
+      !allowed.includes(String(bookingStatus).toLowerCase())
+    ) {
+      return res.status(400).send({
+        success: false,
+        message: `Invalid status. Allowed values: ${allowed.join(", ")}.`,
       });
     }
 
-    const nextStatus = bookingStatus.toLowerCase();
+    const nextStatus = String(bookingStatus).toLowerCase();
     const booking = await Booking.findById(req.params.id);
 
     if (!booking) {
-      return res.status(404).json({ message: "Booking not found." });
+      return res
+        .status(404)
+        .send({ success: false, message: "Booking not found." });
     }
 
-    const allSeatIds = booking.items.flatMap((item) => item.seat_ids);
-
-    // Keep Seats and Tickets synchronized with admin override
     if (nextStatus === "cancelled" || nextStatus === "refunded") {
       await Promise.all([
-        Seat.updateMany(
-          { _id: { $in: allSeatIds } },
-          {
-            $set: { seatStatus: "available", lockedBy: null, expiresAt: null },
-          },
-        ),
+        updateEventSeats(booking.event_id, booking.items, {
+          status: "available",
+          lockedBy: null,
+          expiresAt: null,
+        }),
         Ticket.updateMany(
           { booking_id: booking._id },
           { $set: { ticketStatus: "cancelled" } },
@@ -557,16 +696,11 @@ module.exports.updateBookingStatusAdmin = async (req, res) => {
       booking.expiresAt = null;
     } else if (nextStatus === "confirmed") {
       await Promise.all([
-        Seat.updateMany(
-          { _id: { $in: allSeatIds } },
-          {
-            $set: {
-              seatStatus: "sold",
-              lockedBy: booking.user_id,
-              expiresAt: null,
-            },
-          },
-        ),
+        updateEventSeats(booking.event_id, booking.items, {
+          status: "sold",
+          lockedBy: booking.user_id,
+          expiresAt: null,
+        }),
         Ticket.updateMany(
           { booking_id: booking._id },
           { $set: { ticketStatus: "valid" } },
@@ -578,15 +712,12 @@ module.exports.updateBookingStatusAdmin = async (req, res) => {
     booking.bookingStatus = nextStatus;
     await booking.save();
 
-    return res.status(200).json({
+    return res.status(200).send({
+      success: true,
       message: `Booking status updated to "${nextStatus}".`,
       booking,
     });
   } catch (error) {
-    console.error("Error updating booking status:", error);
-    return res.status(500).json({
-      message: "Failed to update booking status",
-      error: error.message,
-    });
+    return errorHandler(error, req, res);
   }
 };
