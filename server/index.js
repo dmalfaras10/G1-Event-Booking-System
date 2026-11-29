@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 // Load variables from .env into process.env before reading env vars or requiring modules that use them
 require("dotenv").config();
 const userRoutes = require('./routes/userRoutes');
+const adminEventRoutes = require('./routes/adminEventRoutes');
 const cors = require("cors");
 
 // Initialize Express application
@@ -30,6 +31,9 @@ app.use(express.urlencoded({ extended: true }));
 
 // Mount user authentication and profile routes under /users
 app.use("/users", userRoutes);
+
+// Mount admin event/ticket/seat management routes under /admin/events
+app.use("/admin/events", adminEventRoutes);
 
 // Start listening only when this file is run directly (not when imported by tests)
 if (require.main === module) {
