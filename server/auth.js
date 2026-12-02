@@ -69,8 +69,12 @@ module.exports.verifyAdmin = (req, res, next) => {
 
 // Centralized Express error-handling middleware
 module.exports.errorHandler = (err, req, res, next) => {
+	// Mongoose schema violations (bad ObjectId, failed cast, failed validation)
+	// are caused by the request payload, so they are client errors, not 500s
+	const isSchemaError = err.name === "CastError" || err.name === "ValidationError";
+
 	// Default to HTTP 500 and generic message when error metadata is absent
-	const statusCode = err.status || 500;
+	const statusCode = err.status || (isSchemaError ? 400 : 500);
 	const errorMessage = err.message || "Internal Server Error";
 
 	res.status(statusCode).json({
