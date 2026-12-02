@@ -4,7 +4,6 @@ require("dotenv").config();
 const userRoutes = require('./routes/userRoutes');
 const subscriptionRoutes = require('./routes/subscriptionRoutes');
 const adminSubscriptionRoutes = require('./routes/adminSubscriptionRoutes');
-const userRoutes = require("./routes/userRoutes");
 const adminEventRoutes = require("./routes/adminEventRoutes");
 const bookingRoutes = require("./routes/bookingRoutes");
 const cors = require("cors");

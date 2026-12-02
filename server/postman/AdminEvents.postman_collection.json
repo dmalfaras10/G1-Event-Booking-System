@@ -1,0 +1,387 @@
+{
+	"info": {
+		"name": "Aaron - Admin Events CRUD",
+		"description": "Admin Events CRUD including ticket tiers and seats.\n\nBase URL is http://localhost:4000. Set the collection variables before running:\n\n- token — paste the `access` value returned by Login\n- eventId — the created event's _id\n- ticketId — the ticket tier's _id\n- seatCode — a seat code such as A-1\n\nNote: seat section and row live on each seat, not on the ticket tier.\n\nRequests are ordered so the event is deleted last, in the Cleanup folder.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "eventId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "ticketId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "seatCode",
+			"value": "A-1",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Auth",
+			"item": [
+				{
+					"name": "Login",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"admin@mail.com\",\n  \"password\": \"admin1234\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://localhost:4000/users/login",
+							"host": ["http://localhost:4000"],
+							"path": ["users", "login"]
+						},
+						"description": "Authenticates the admin account. Copy the returned `access` value into the `token` collection variable."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Events",
+			"item": [
+				{
+					"name": "Create Event",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Postman Test Event\",\n  \"artist\": \"Postman Artist\",\n  \"artistDescription\": \"Created from the Postman collection.\",\n  \"category\": \"Live Concert\",\n  \"description\": \"Sample event used while testing the API.\",\n  \"image\": \"\",\n  \"date\": \"2027-01-15T20:00:00\",\n  \"status\": \"Upcoming\",\n  \"venueName\": \"Test Arena\",\n  \"address\": \"1 Test Street, Manila\",\n  \"venueCapacity\": 100,\n  \"tickets\": [\n    {\n      \"ticketType\": \"VIP\",\n      \"ticketDescription\": \"Front of stage.\",\n      \"ticketPerks\": [\"Early entry\"],\n      \"price\": 2500,\n      \"quantity\": 0,\n      \"seats\": []\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://localhost:4000/admin/events",
+							"host": ["http://localhost:4000"],
+							"path": ["admin", "events"]
+						},
+						"description": "Creates an event with one ticket tier. Tiers no longer carry seatSection/seatRow. Copy `event._id` into `eventId` and `event.tickets[0]._id` into `ticketId`."
+					},
+					"response": []
+				},
+				{
+					"name": "List Events",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:4000/admin/events?page=1&limit=20",
+							"host": ["http://localhost:4000"],
+							"path": ["admin", "events"],
+							"query": [
+								{ "key": "page", "value": "1" },
+								{ "key": "limit", "value": "20" },
+								{ "key": "search", "value": "", "disabled": true },
+								{ "key": "status", "value": "Upcoming", "disabled": true },
+								{ "key": "category", "value": "", "disabled": true }
+							]
+						},
+						"description": "Paginated list. Enable the disabled query params to filter by search text, status, or category."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Event",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:4000/admin/events/{{eventId}}",
+							"host": ["http://localhost:4000"],
+							"path": ["admin", "events", "{{eventId}}"]
+						},
+						"description": "Fetches a single event with its ticket tiers and seats."
+					},
+					"response": []
+				},
+				{
+					"name": "Update Event (PUT)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Postman Test Event (Updated)\",\n  \"artist\": \"Postman Artist\",\n  \"artistDescription\": \"Updated from the Postman collection.\",\n  \"category\": \"Conference\",\n  \"description\": \"Updated description.\",\n  \"image\": \"\",\n  \"date\": \"2027-02-01T18:00:00\",\n  \"status\": \"Live\",\n  \"venueName\": \"Test Arena\",\n  \"address\": \"1 Test Street, Manila\",\n  \"venueCapacity\": 100\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://localhost:4000/admin/events/{{eventId}}",
+							"host": ["http://localhost:4000"],
+							"path": ["admin", "events", "{{eventId}}"]
+						},
+						"description": "Updates the writable event fields. PATCH is also accepted with the same partial-update semantics."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Ticket Tiers",
+			"item": [
+				{
+					"name": "Add Ticket Tier",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"ticketType\": \"General Admission\",\n  \"ticketDescription\": \"Standard floor access.\",\n  \"ticketPerks\": [\"Standard Entry\"],\n  \"price\": 1000,\n  \"quantity\": 0,\n  \"seats\": []\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://localhost:4000/admin/events/{{eventId}}/tickets",
+							"host": ["http://localhost:4000"],
+							"path": ["admin", "events", "{{eventId}}", "tickets"]
+						},
+						"description": "Adds a ticket tier to the event. Copy the new tier's _id into `ticketId`. Seat section and row are not set here — they belong to each seat."
+					},
+					"response": []
+				},
+				{
+					"name": "Update Ticket Tier",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"price\": 1200,\n  \"ticketDescription\": \"Updated description.\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://localhost:4000/admin/events/{{eventId}}/tickets/{{ticketId}}",
+							"host": ["http://localhost:4000"],
+							"path": ["admin", "events", "{{eventId}}", "tickets", "{{ticketId}}"]
+						},
+						"description": "Updates allowlisted tier fields. Returns 400 if the change would push the event past venue capacity."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Seats",
+			"item": [
+				{
+					"name": "List Seats",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:4000/admin/events/{{eventId}}/tickets/{{ticketId}}/seats",
+							"host": ["http://localhost:4000"],
+							"path": ["admin", "events", "{{eventId}}", "tickets", "{{ticketId}}", "seats"],
+							"query": [
+								{ "key": "status", "value": "available", "disabled": true }
+							]
+						},
+						"description": "Lists seats with per-status counts. Every seat carries its own seatSection and seatRow."
+					},
+					"response": []
+				},
+				{
+					"name": "Generate Seats",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"seatSection\": \"Orchestra\",\n  \"seatRow\": \"A\",\n  \"from\": 1,\n  \"to\": 10\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://localhost:4000/admin/events/{{eventId}}/tickets/{{ticketId}}/seats",
+							"host": ["http://localhost:4000"],
+							"path": ["admin", "events", "{{eventId}}", "tickets", "{{ticketId}}", "seats"]
+						},
+						"description": "Generates seats A-1 through A-10 in the Orchestra section. `seatSection` is required. Accepts either {seatSection, seatRow, from, to} or a full {seats: [...]} array (max 500 per batch)."
+					},
+					"response": []
+				},
+				{
+					"name": "Bulk Update Seat Status",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"codes\": [\"A-1\", \"A-2\"],\n  \"status\": \"hold\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://localhost:4000/admin/events/{{eventId}}/tickets/{{ticketId}}/seats",
+							"host": ["http://localhost:4000"],
+							"path": ["admin", "events", "{{eventId}}", "tickets", "{{ticketId}}", "seats"]
+						},
+						"description": "Sets the same status on several seats at once. Status must be available, hold, sold, or blocked."
+					},
+					"response": []
+				},
+				{
+					"name": "Update Seat",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"seatSection\": \"Front Orchestra\",\n  \"status\": \"sold\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://localhost:4000/admin/events/{{eventId}}/tickets/{{ticketId}}/seats/{{seatCode}}",
+							"host": ["http://localhost:4000"],
+							"path": ["admin", "events", "{{eventId}}", "tickets", "{{ticketId}}", "seats", "{{seatCode}}"]
+						},
+						"description": "Updates one seat, including its section. Changing seatRow or seatNumber recomputes the seat code."
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Seat",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:4000/admin/events/{{eventId}}/tickets/{{ticketId}}/seats/{{seatCode}}",
+							"host": ["http://localhost:4000"],
+							"path": ["admin", "events", "{{eventId}}", "tickets", "{{ticketId}}", "seats", "{{seatCode}}"]
+						},
+						"description": "Removes a single seat and resyncs the tier's declared quantity."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Cleanup",
+			"item": [
+				{
+					"name": "Delete Ticket Tier",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:4000/admin/events/{{eventId}}/tickets/{{ticketId}}",
+							"host": ["http://localhost:4000"],
+							"path": ["admin", "events", "{{eventId}}", "tickets", "{{ticketId}}"]
+						},
+						"description": "Removes the ticket tier and all of its seats."
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Event",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:4000/admin/events/{{eventId}}",
+							"host": ["http://localhost:4000"],
+							"path": ["admin", "events", "{{eventId}}"]
+						},
+						"description": "Deletes the event along with its embedded ticket tiers and seats."
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}

@@ -3,8 +3,15 @@ const mongoose = require("mongoose");
 // Seat subdocument. Embedded inside a ticket tier so the admin seat map and the
 // booking flow read one source of truth. `_id` is disabled because the seat
 // `code` (e.g. "A-1") is the stable public identifier used by the frontend.
+// Section and row live on the seat, not the tier, so a single tier can span
+// several rows or sections.
 const seatSchema = new mongoose.Schema(
   {
+    seatSection: {
+      type: String,
+      required: [true, "Seat section is required."],
+      trim: true,
+    },
     seatRow: {
       type: String,
       required: [true, "Seat row is required."],
@@ -60,17 +67,6 @@ const ticketSchema = new mongoose.Schema(
       type: Number,
       required: [true, "Price is required."],
       min: [0, "Price cannot be negative."],
-    },
-    seatSection: {
-      type: String,
-      required: [true, "Seat section is required."],
-      trim: true,
-    },
-    seatRow: {
-      type: String,
-      required: [true, "Seat row is required."],
-      trim: true,
-      uppercase: true,
     },
     quantity: {
       type: Number,

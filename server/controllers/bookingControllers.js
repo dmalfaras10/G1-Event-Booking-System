@@ -261,6 +261,9 @@ module.exports.createBooking = async (req, res) => {
     const unitPrice = Number(tier.price);
     const totalAmount = unitPrice * quantity;
 
+    // Section lives on each seat now, so read it from the first booked seat
+    const firstSeat = tierSeatMap.get(uniqueSeatCodes[0]);
+
     const newBooking = new Booking({
       user_id: userId,
       event_id: event._id,
@@ -268,7 +271,7 @@ module.exports.createBooking = async (req, res) => {
         {
           ticketType_id: tier._id,
           ticketType: tier.ticketType,
-          seatSection: tier.seatSection,
+          seatSection: firstSeat ? firstSeat.seatSection : "",
           ticketQuantity: quantity,
           ticketPrice: unitPrice,
           seatCodes: uniqueSeatCodes,
