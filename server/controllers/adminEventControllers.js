@@ -45,11 +45,12 @@ const assertWithinCapacity = (event) => {
 const buildSeatCode = (row, number) => `${String(row).toUpperCase()}-${number}`;
 
 // Expand a tier into concrete seat documents (used by the "generate seats" route).
-const buildSeats = (row, from, to) => {
+const buildSeats = (section, row, from, to) => {
     const seats = [];
 
     for (let number = from; number <= to; number += 1) {
         seats.push({
+            seatSection: String(section).trim(),
             seatRow: String(row).toUpperCase(),
             seatNumber: number,
             code: buildSeatCode(row, number),
@@ -83,8 +84,6 @@ const WRITABLE_TICKET_FIELDS = [
     "ticketDescription",
     "ticketPerks",
     "price",
-    "seatSection",
-    "seatRow",
     "quantity",
     "seats"
 ];
@@ -299,10 +298,10 @@ module.exports.addTicket = (req, res) => {
 
     const payload = bodyOf(req);
 
-    if (!payload.ticketType || !payload.seatSection || !payload.seatRow) {
+    if (!payload.ticketType) {
         return res.status(400).send({
             success: false,
-            message: "Ticket type, seat section, and seat row are required."
+            message: "Ticket type is required."
         });
     }
 
@@ -526,15 +525,22 @@ module.exports.addSeats = (req, res) => {
                 }
 
                 newSeats = payload.seats.map((seat) => {
+                    const seatSection = String(seat.seatSection || "").trim();
                     const seatRow = String(seat.seatRow || "").trim().toUpperCase();
                     const seatNumber = Number(seat.seatNumber);
 
-                    // Flag unusable rows so the whole batch is rejected below
-                    if (!seatRow || !Number.isInteger(seatNumber) || seatNumber < 1) {
+                    // Flag unusable seats so the whole batch is rejected below
+                    if (
+                        !seatSection ||
+                        !seatRow ||
+                        !Number.isInteger(seatNumber) ||
+                        seatNumber < 1
+                    ) {
                         return null;
                     }
 
                     return {
+                        seatSection,
                         seatRow,
                         seatNumber,
                         code: String(seat.code || buildSeatCode(seatRow, seatNumber))
@@ -547,16 +553,17 @@ module.exports.addSeats = (req, res) => {
                 if (newSeats.some((seat) => seat === null)) {
                     return res.status(400).send({
                         success: false,
-                        message: "Every seat needs a seatRow and a whole seatNumber of at least 1."
+                        message:
+                            "Every seat needs a seatSection, a seatRow, and a whole seatNumber of at least 1."
                     });
                 }
             } else {
-                const { seatRow, from, to } = payload;
+                const { seatSection, seatRow, from, to } = payload;
 
-                if (!seatRow || from === undefined || to === undefined) {
+                if (!seatSection || !seatRow || from === undefined || to === undefined) {
                     return res.status(400).send({
                         success: false,
-                        message: "Provide seatRow plus from/to, or a seats array."
+                        message: "Provide seatSection, seatRow, and from/to, or a seats array."
                     });
                 }
 
@@ -578,7 +585,7 @@ module.exports.addSeats = (req, res) => {
                     });
                 }
 
-                newSeats = buildSeats(seatRow, start, end);
+                newSeats = buildSeats(seatSection, seatRow, start, end);
             }
 
             // Reject codes that already exist in this tier, or that repeat
@@ -756,6 +763,19 @@ module.exports.updateSeat = (req, res) => {
                 }
 
                 seat.seatNumber = seatNumber;
+            }
+
+            if (payload.seatSection !== undefined) {
+                const seatSection = String(payload.seatSection).trim();
+
+                if (!seatSection) {
+                    return res.status(400).send({
+                        success: false,
+                        message: "Seat section cannot be empty."
+                    });
+                }
+
+                seat.seatSection = seatSection;
             }
 
             if (payload.seatRow !== undefined) {
