@@ -13,6 +13,7 @@ router.post("/reset-password", userController.resetPassword);
 
 // Protected user routes (JWT required)
 router.get("/details", verify, userController.getProfile);
+router.patch("/details", verify, userController.updateProfile);
 router.put("/change-password", verify, userController.changePassword);
 
 

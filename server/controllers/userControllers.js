@@ -127,6 +127,43 @@ module.exports.getProfile = (req, res) => {
     .catch(error => errorHandler(error, req, res));
 };
 
+module.exports.updateProfile = (req, res) => {
+    const { firstName, lastName, mobileNo } = req.body;
+
+    if (!firstName || !lastName || !mobileNo) {
+        return res.status(400).send({
+            success: false,
+            message: "First name, last name, and mobile number are required."
+        });
+    }
+
+    return User.findByIdAndUpdate(
+        req.user.id,
+        {
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
+            mobileNo: mobileNo.trim()
+        },
+        { new: true, runValidators: true }
+    )
+    .select("-password -resetPasswordToken -resetPasswordExpires")
+    .then(updatedUser => {
+        if (!updatedUser) {
+            return res.status(404).send({
+                success: false,
+                message: "User not found."
+            });
+        }
+
+        return res.status(200).send({
+            success: true,
+            message: "Profile updated successfully.",
+            user: updatedUser
+        });
+    })
+    .catch(error => errorHandler(error, req, res));
+};
+
 // Change password while logged in
 module.exports.changePassword = (req, res) => {
     if (!req.body.currentPassword || !req.body.newPassword) {
