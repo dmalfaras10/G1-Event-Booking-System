@@ -244,30 +244,35 @@ module.exports.forgotPassword = (req, res) => {
 
                 return user.save()
                 .then(() => {
-                    // Create SMTP transporter using environment variables
-                    const transporter = nodemailer.createTransport({
-                        host: process.env.SMTP_HOST,
-                        port: Number(process.env.SMTP_PORT) || 587,
-                        secure: Number(process.env.SMTP_PORT) === 465,
-                        auth: {
-                            user: process.env.SMTP_USER,
-                            pass: process.env.SMTP_PASS
-                        }
-                    });
+                    if (!process.env.RESEND_API_KEY) {
+                        throw new Error("Missing RESEND_API_KEY environment variable.");
+                    }
 
                     const frontendUrl = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/+$/, "");
                     const resetUrl = `${frontendUrl}/reset-password?token=${encodeURIComponent(rawToken)}&email=${encodeURIComponent(user.email)}`;
+                    const fromAddress = process.env.MAIL_FROM || "onboarding@resend.dev";
 
-                    // console.log("rawToken:", rawToken);
-                    return transporter.sendMail({
-                      from: `"Support" <${process.env.SMTP_USER}>`,
-                      to: user.email,
-                      subject: "Password Reset Token",
-                      text: `Reset your password (valid for 15 minutes): ${resetUrl}`,
-                      html: `
-                        <p>Click the link below to reset your password (valid for <strong>15 minutes</strong>):</p>
-                        <p><a href="${resetUrl}">Reset Password</a></p>
-                      `
+                    return fetch("https://api.resend.com/emails", {
+                        method: "POST",
+                        headers: {
+                            "Authorization": `Bearer ${process.env.RESEND_API_KEY}`,
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            from: fromAddress,
+                            to: [user.email],
+                            subject: "Password Reset Token",
+                            text: `Reset your password (valid for 15 minutes): ${resetUrl}`,
+                            html: `
+                                <p>Click the link below to reset your password (valid for <strong>15 minutes</strong>):</p>
+                                <p><a href="${resetUrl}">Reset Password</a></p>
+                            `
+                        })
+                    }).then(async response => {
+                        if (!response.ok) {
+                            const errorBody = await response.text();
+                            throw new Error(`Resend API error (${response.status}): ${errorBody}`);
+                        }
                     });
                 })
                 .then(() => {
@@ -281,7 +286,6 @@ module.exports.forgotPassword = (req, res) => {
         .catch(error => errorHandler(error, req, res));
     }
 };
-
 
 // Reset Password: Verify token and expiration, then set a new password
 module.exports.resetPassword = (req, res) => {
