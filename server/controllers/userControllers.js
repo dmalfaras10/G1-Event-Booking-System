@@ -272,7 +272,7 @@ module.exports.forgotPassword = (req, res) => {
                             textContent: `Reset your password (valid for 15 minutes): ${resetUrl}`,
                             htmlContent: `
                                 <p>Click the link below to reset your password (valid for <strong>15 minutes</strong>):</p>
-                                <p><a href="${resetUrl}">Reset Password</a></p>
+                                <p>${resetUrl}</p>
                             `
                         })
                     })
