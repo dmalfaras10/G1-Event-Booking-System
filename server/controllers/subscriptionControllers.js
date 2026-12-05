@@ -39,44 +39,43 @@ module.exports.getUserSubscription = (req, res) => {
 module.exports.subscribeUser = (req, res) => {
 	const { subscriptionPlanId } = req.body;
 
-	if(!subscriptionPlanId) {
-		return res.status(404).send({ message: "subscriptionPlanId is required!" })
+	if (!subscriptionPlanId) {
+		return res.status(400).send({ message: "subscriptionPlanId is required!" });
 	}
 
 	return SubscriptionPlan.findById(subscriptionPlanId)
-	.then(plan => {
-		if(!plan) {
-			return res.status(404).send({ message: "Plan not found!" });
-		}
-
-		if(plan.subscriptionStatus !== "Active") {
-			return res.status(404).send({ message: "Plan currently unavailable!" });
-		}
-
-		const { id } = req.user;
-		return UserSubscription.findOne({
-			userId: id,
-			subscriptionPlanId
-		})
-		.then(result => {
-			if(result.subscriptionPlanId) {
-				return res.status(409).send({ message: "You have an active subscription!" });
+		.then(plan => {
+			if (!plan) {
+				return res.status(404).send({ message: "Plan not found!" });
 			}
+
+			if (plan.subscriptionStatus !== "Active") {
+				return res.status(400).send({ message: "Plan currently unavailable!" });
+			}
+
+			const { id } = req.user;
+
+			return UserSubscription.findOne({
+				userId: id,
+				subscriptionPlanId
+			}).then(existingSub => {
+				if (existingSub) {
+					return res.status(409).send({ message: "You have an active subscription!" });
+				}
+
+				const startDate = new Date();
+				const endDate = new Date(startDate.getTime() + 30 * 24 * 60 * 60 * 1000);
+
+				const newSub = new UserSubscription({
+					userId: id,
+					subscriptionPlanId,
+					startDate,
+					endDate
+				});
+
+				return newSub.save()
+					.then(result => res.status(201).send({ message: "Subscription created successfully!", result }));
+			});
 		})
-
-		const startDate = new Date();
-		const endDate = new Date(startDate.getTime() + 30 * 24 * 60 * 60 * 1000);
-
-		const newSub = new UserSubscription({
-			userId: id,
-			subscriptionPlanId,
-			startDate,
-			endDate
-		});
-
-		return newSub.save()
-		.then(result => { return res.status(201).send({ message:"Plan successfully created!", result }) })
 		.catch(err => errorHandler(err, req, res));
-	})
-	.catch(err => errorHandler(err, req, res));
-}
+};
