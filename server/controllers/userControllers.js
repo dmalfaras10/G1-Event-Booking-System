@@ -252,7 +252,7 @@ module.exports.forgotPassword = (req, res) => {
                         throw new Error("Missing MAIL_FROM environment variable.");
                     }
 
-                    const frontendUrl = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/+$/, "");
+                    const frontendUrl = (process.env.FRONTEND_URL);
                     const resetUrl = `${frontendUrl}/reset-password?token=${encodeURIComponent(rawToken)}&email=${encodeURIComponent(user.email)}`;
 
                     return fetch("https://api.brevo.com/v3/smtp/email", {
