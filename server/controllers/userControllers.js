@@ -255,16 +255,19 @@ module.exports.forgotPassword = (req, res) => {
                         }
                     });
 
+                    const frontendUrl = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/+$/, "");
+                    const resetUrl = `${frontendUrl}/reset-password?token=${encodeURIComponent(rawToken)}&email=${encodeURIComponent(user.email)}`;
+
+                    // console.log("rawToken:", rawToken);
                     return transporter.sendMail({
-                        from: `"Support" <${process.env.SMTP_USER}>`,
-                        to: user.email,
-                        subject: "Password Reset Token",
-                        text: `Your password reset token (valid for 15 minutes): ${rawToken}\n\nSend POST /users/reset-password with email, token, and newPassword.`,
-                        html: `
-                            <p>Your password reset token (valid for <strong>15 minutes</strong>):</p>
-                            <p><code>${rawToken}</code></p>
-                            <p>Submit this token along with your <strong>email</strong> and <strong>newPassword</strong> to <code>POST /users/reset-password</code>.</p>
-                        `
+                      from: `"Support" <${process.env.SMTP_USER}>`,
+                      to: user.email,
+                      subject: "Password Reset Token",
+                      text: `Reset your password (valid for 15 minutes): ${resetUrl}`,
+                      html: `
+                        <p>Click the link below to reset your password (valid for <strong>15 minutes</strong>):</p>
+                        <p><a href="${resetUrl}">Reset Password</a></p>
+                      `
                     });
                 })
                 .then(() => {
