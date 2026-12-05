@@ -5,6 +5,7 @@ import "bootstrap/dist/css/bootstrap.css";
 import "bootstrap/dist/js/bootstrap.min.js";
 import "bootstrap-icons/font/bootstrap-icons.min.css";
 import "./assets/main.css";
+import "notyf/notyf.min.css";
 import App from "./App.vue";
 import HomePage from "./pages/HomePage.vue";
 import EventListingsPage from "./pages/EventListingsPage.vue";
@@ -17,6 +18,7 @@ import LoginPage from "./pages/LoginPage.vue";
 import RegisterPage from "./pages/RegisterPage.vue";
 import LogoutPage from "./pages/LogoutPage.vue";
 import ForgotPassword from "./pages/ForgotPassword.vue";
+import ResetPassword from "./pages/ResetPassword.vue";
 import ErrorPage from "./pages/ErrorPage.vue";
 import AboutContactPage from "./pages/AboutContactPage.vue";
 import UserProfile from "./pages/UserProfile.vue";
@@ -51,6 +53,11 @@ const routes = [
     path: "/forgot-password",
     name: "Forgot-Password",
     component: ForgotPassword,
+  },
+  {
+    path: "/reset-password",
+    name: "Reset-Password",
+    component: ResetPassword,
   },
   { path: "/logout", name: "logout", component: LogoutPage },
   { path: "/events", name: "EventListings", component: EventListingsPage },

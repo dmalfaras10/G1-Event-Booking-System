@@ -1,14 +1,14 @@
 <script setup>
 import { ref, watch } from "vue";
-import { useGlobalStore } from "../stores/global.js";
 import { useRouter } from "vue-router";
 import { Notyf } from "notyf";
+import api from "../api";
 
 const router = useRouter();
 const notyf = new Notyf();
-const { getUserDetails } = useGlobalStore();
 const isEnabled = ref(false);
 const email = ref("");
+const isLoading = ref(false);
 
 watch(email, (currentValue) => {
   if (currentValue.trim() !== "") {
@@ -18,15 +18,24 @@ watch(email, (currentValue) => {
   }
 });
 
-function handleSubmit(event) {
+async function handleSubmit(event) {
   event.preventDefault();
-  localStorage.setItem("email", email.value);
-  getUserDetails(email.value);
+  if (!isEnabled.value || isLoading.value) return;
 
-  notyf.success("Recovery Instructions Sent");
+  isLoading.value = true;
+  try {
+    const response = await api.post("/users/forgot-password", {
+      email: email.value.trim()
+    });
 
-  email.value = "";
-  router.push({ path: "/login" });
+    notyf.success(response.data?.message);
+    email.value = "";
+    router.push({ path: "/login" });
+  } catch (error) {
+    notyf.error(error.response?.data?.message);
+  } finally {
+    isLoading.value = false;
+  }
 }
 </script>
 
@@ -68,6 +77,7 @@ function handleSubmit(event) {
               type="email"
               class="form-control form-control-lg forgot-custom-input"
               placeholder="name@example.com"
+              :disabled="isLoading"
               required />
           </div>
           <!-- Submit Button -->
@@ -75,8 +85,16 @@ function handleSubmit(event) {
             <button
               type="submit"
               class="btn btn-lg forgot-submit-btn fw-bold py-3"
-              :disabled="!isEnabled">
-              Send Reset Instructions <span class="ms-1">→</span>
+              :disabled="!isEnabled || isLoading">
+              <span v-if="isLoading">
+                <span
+                  class="spinner-border spinner-border-sm me-2"
+                  role="status"></span>
+                Sending...
+              </span>
+              <span v-else>
+                Send Reset Instructions <span class="ms-1">→</span>
+              </span>
             </button>
           </div>
           <!-- Footer Link -->

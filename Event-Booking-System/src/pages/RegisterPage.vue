@@ -1,9 +1,14 @@
 <script setup>
-import { ref, watch } from "vue";
+import { ref, watch, onBeforeMount } from "vue";
 import { Notyf } from "notyf";
-import "notyf/notyf.min.css";
+import { useRouter } from "vue-router";
+import { useGlobalStore } from "../stores/global.js";
+import api from "../api.js";
 
 const notyf = new Notyf();
+const router = useRouter();
+const { user } = useGlobalStore();
+
 const showPassword = ref(false);
 const showConfirmPassword = ref(false);
 const email = ref("");
@@ -30,19 +35,43 @@ watch(
   },
 );
 
-function handleSubmit(event) {
+async function handleSubmit(event) {
   event.preventDefault();
 
-  notyf.success("Registration Successful");
+  try {
+    const response = await api.post("/users/register", {
+      firstName: firstName.value,
+      lastName: lastName.value,
+      email: email.value,
+      mobileNo: mobile.value,
+      password: password.value,
+    });
 
-  email.value = "";
-  password.value = "";
-  confirmPass.value = "";
-  firstName.value = "";
-  lastName.value = "";
-  mobile.value = "";
-  agreeTerms.value = false;
+    if (response.status === 201) {
+      notyf.success(response.data.message);
+      email.value = "";
+      password.value = "";
+      confirmPass.value = "";
+      firstName.value = "";
+      lastName.value = "";
+      mobile.value = "";
+      agreeTerms.value = false;
+      router.push({ path: "/login" });
+    }
+  } catch (e) {
+    if (e.response?.status === 400) {
+      notyf.error(e.response.data.error);
+    } else {
+      notyf.error("Registration Failed. Please contact administrator.");
+    }
+  }
 }
+
+onBeforeMount(() => {
+  if (user.token) {
+    router.push({ path: "/" });
+  }
+});
 </script>
 
 <template>

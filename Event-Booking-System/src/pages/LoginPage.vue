@@ -1,12 +1,15 @@
 <script setup>
-import { ref, watch } from "vue";
+import { ref, watch, onBeforeMount } from "vue";
 import { Notyf } from "notyf";
 import { useGlobalStore } from "../stores/global.js";
 import { useRouter } from "vue-router";
+import api from "../api.js";
 
 const router = useRouter();
 const notyf = new Notyf();
-const { getUserDetails } = useGlobalStore();
+const globalStore = useGlobalStore();
+const { getUserDetails, user } = globalStore;
+
 const showPassword = ref(false);
 const isEnabled = ref(false);
 const email = ref("");
@@ -20,24 +23,52 @@ watch([email, password], (currentValue) => {
   }
 });
 
-function handleSubmit(event) {
-  event.preventDefault();
-  localStorage.setItem("email", email.value);
-  getUserDetails(email.value);
-
-  notyf.success("Login Successful");
-
-  const enteredEmail = email.value;
-  email.value = "";
-  password.value = "";
-
-  // Redirect based on whether the email is admin@mail.com
-  if (enteredEmail === "admin@mail.com") {
+const redirectByUserRole = () => {
+  if (user.isAdmin) {
     router.push({ path: "/adminEventList" });
   } else {
     router.push({ path: "/" });
   }
+};
+
+async function handleSubmit(event) {
+  event.preventDefault();
+
+  try {
+    const res = await api.post("/users/login", {
+      email: email.value,
+      password: password.value,
+    });
+
+    if (res.data) {
+      notyf.success(res.data.message);
+      localStorage.setItem("token", res.data.access);
+
+      await getUserDetails(res.data.access);
+
+      email.value = "";
+      password.value = "";
+
+      redirectByUserRole();
+    }
+  } catch (e) {
+    if (
+      e.response.status === 400 ||
+      e.response.status === 401 ||
+      e.response.status === 404
+    ) {
+      notyf.error(e.response.data.message);
+    } else {
+      notyf.error("Login Failed. Please contact administrator.");
+    }
+  }
 }
+
+onBeforeMount(() => {
+  if (user.token) {
+    redirectByUserRole();
+  }
+});
 </script>
 
 <template>

@@ -1,10 +1,39 @@
 <script setup>
-import { ref } from "vue";
+import { ref, onBeforeMount } from "vue";
+import { useRouter } from "vue-router";
+import { useGlobalStore } from "../stores/global";
+import api from "../api.js";
 
 import ProfileChangePassword from "../components/ProfileChangePassword.vue";
 import ProfileDetails from "../components/ProfileDetails.vue";
 
+const router = useRouter();
+const { user } = useGlobalStore();
 const profileState = ref("details");
+const firstName = ref("");
+const mobileNo = ref("");
+
+const fetchUserDetails = async () => {
+  if (!user.token) {
+    router.push({ path: "/login" });
+    return;
+  }
+
+  try {
+    const response = await api.get("/users/details");
+    const fetchedUser = response.data.user || {};
+    firstName.value = fetchedUser.firstName || "";
+    mobileNo.value = fetchedUser.mobileNo || "";
+  } catch (e) {
+    if (e.response?.status === 401) {
+      router.push({ path: "/login" });
+    }
+  }
+};
+
+onBeforeMount(async () => {
+  await fetchUserDetails();
+});
 </script>
 
 <template>
@@ -13,7 +42,7 @@ const profileState = ref("details");
       <!-- Sidebar / Mobile Top Header -->
       <aside class="col-12 col-md-3 col-xl-2 sidebar-border bg-surface">
         <div class="d-flex flex-column sticky-sidebar py-3 py-md-4 px-3">
-          <!-- Header & Profile Card Wrapper (Side-by-side on mobile if desired, or compact stacked) -->
+          <!-- Header & Profile Card Wrapper -->
           <div
             class="d-flex flex-column flex-sm-row flex-md-column justify-content-between align-items-sm-center align-items-md-stretch gap-3 mb-3 mb-md-4">
             <div class="px-1">
@@ -33,11 +62,16 @@ const profileState = ref("details");
               </div>
               <div class="overflow-hidden">
                 <h6 class="text-white mb-0 fs-6 fw-semibold text-truncate">
-                  Rafael Mendoza
+                  {{ firstName || "Member" }}
                 </h6>
+                <div
+                  v-if="mobileNo"
+                  class="text-vault-muted extra-small font-monospace text-truncate mt-0.5">
+                  {{ mobileNo }}
+                </div>
                 <span
                   class="tier-tag text-gold fw-bold text-uppercase d-inline-block mt-1">
-                  Bronze Patron
+                  Member
                 </span>
               </div>
             </div>
@@ -101,7 +135,8 @@ const profileState = ref("details");
               profileState === 'change-password'
                 ? ProfileChangePassword
                 : ProfileDetails
-            " />
+            "
+            @updated="fetchUserDetails" />
         </div>
 
         <!-- Mobile Footer (Shown below form on mobile) -->

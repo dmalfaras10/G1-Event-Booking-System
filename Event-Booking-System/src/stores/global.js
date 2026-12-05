@@ -1,30 +1,31 @@
 import { defineStore } from "pinia";
 import { reactive } from "vue";
+import api from "../api";
 
+// Global store managing authenticated user state and profile details
 export const useGlobalStore = defineStore("global", () => {
-  // Mock user database
-  const mockUsers = [{ email: "admin@mail.com", isAdmin: true }];
-
+  // Reactive user session object initialized with any persisted token
   let user = reactive({
-    email: localStorage.getItem("email") || null,
-    // Automatically check if the saved email in localStorage belongs to an admin on load
-    isAdmin: (() => {
-      const savedEmail = localStorage.getItem("email");
-      const found = mockUsers.find((u) => u.email === savedEmail);
-      return found ? found.isAdmin : false;
-    })(),
+    token: localStorage.getItem("token"),
+    email: null,
+    isAdmin: null,
   });
 
-  function getUserDetails(email) {
-    user.email = email;
+  // Fetches current user details when a token is provided, or clears user state when missing
+  async function getUserDetails(token) {
+    if (!token) {
+      user.token = null;
+      user.email = null;
+      user.isAdmin = null;
 
-    // Look up the user in mock data and assign their admin status
-    const foundUser = mockUsers.find((u) => u.email === email);
-    if (foundUser) {
-      user.isAdmin = foundUser.isAdmin;
-    } else {
-      user.isAdmin = false; // Default for any other email entered
+      return;
     }
+
+    // Request user profile details from the API and sync store state
+    let { data } = await api.get("/users/details");
+    user.token = token;
+    user.email = data.user.email;
+    user.isAdmin = Boolean(data.user.isAdmin);
   }
 
   return {
