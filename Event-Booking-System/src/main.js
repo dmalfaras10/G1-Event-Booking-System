@@ -9,11 +9,7 @@ import "notyf/notyf.min.css";
 import App from "./App.vue";
 import HomePage from "./pages/HomePage.vue";
 import EventListingsPage from "./pages/EventListingsPage.vue";
-import EventDetailsPage1 from "./pages/EventDetailsPage1.vue";
-import EventDetailsPage2 from "./pages/EventDetailsPage2.vue";
-import EventDetailsPage3 from "./pages/EventDetailsPage3.vue";
-import EventDetailsPage4 from "./pages/EventDetailsPage4.vue";
-import EventDetailsPage5 from "./pages/EventDetailsPage5.vue";
+import EventDetailsPage from "./pages/EventDetailsPage.vue";
 import LoginPage from "./pages/LoginPage.vue";
 import RegisterPage from "./pages/RegisterPage.vue";
 import LogoutPage from "./pages/LogoutPage.vue";
@@ -29,14 +25,6 @@ import AdminEventListing from "./pages/AdminEventListing.vue";
 import AdminUserBookings from "./pages/AdminUserBookings.vue";
 import AdminSubscriptionsPage from "./pages/AdminSubscriptionsPage.vue";
 
-// Each event page is referenced by the id set in its own script (evt-001 … evt-006)
-const eventDetailsPages = {
-  "evt-001": EventDetailsPage1,
-  "evt-002": EventDetailsPage2,
-  "evt-003": EventDetailsPage3,
-  "evt-004": EventDetailsPage4,
-  "evt-005": EventDetailsPage5,
-};
 
 const routes = [
   { path: "/", name: "home", component: HomePage },
@@ -64,12 +52,8 @@ const routes = [
   {
     path: "/events/:id",
     name: "EventDetails",
+    component: EventDetailsPage,
     props: true,
-    component: {
-      props: ["id"],
-      setup: (props) => () =>
-        h(eventDetailsPages[props.id] || EventDetailsPage),
-    },
   },
   { path: "/vip", name: "Vip", component: VipPage },
   { path: "/about", name: "About", component: AboutContactPage },
