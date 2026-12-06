@@ -1,12 +1,45 @@
 <script setup>
-import { ref, computed, watch } from "vue";
-import { mockEvents, eventCategories } from "../data/mockEvents";
+import { ref, computed, watch, onMounted } from "vue";
+import { eventCategories } from "../data/mockEvents";
+import { Notyf } from "notyf";
+import api from "../api.js";
 
 // Import child components
 import EventTable from "../components/EventTable.vue";
 import EventModal from "../components/EventModal.vue";
 import SeatMapModal from "../components/SeatMapModal.vue";
 import DeleteConfirmModal from "../components/DeleteConfirmModal.vue";
+
+const notyf = new Notyf();
+
+// The API stores dates as ISO strings and returns Mongo ids; the form uses a
+// datetime-local string and a plain `id`, so events are mapped on the way in.
+const toDateTimeLocal = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
+
+const toFormEvent = (event) => ({
+  ...event,
+  id: event.id || event._id,
+  date: toDateTimeLocal(event.date),
+  tickets: (event.tickets || []).map((ticket) => ({
+    ...ticket,
+    perksInput: (ticket.ticketPerks || []).join(", "),
+  })),
+});
+
+// Seats carry their own section and row — a tier does not.
+const buildSeat = (seatSection, seatRow, seatNumber) => ({
+  seatSection,
+  seatRow,
+  seatNumber,
+  code: `${seatRow}-${seatNumber}`,
+  status: "available",
+});
 
 const getDefaultForm = () => ({
   id: null,
@@ -31,18 +64,69 @@ const getDefaultForm = () => ({
       seatSection: "Main Hall",
       seatRow: "A",
       quantity: 16,
-      seats: Array.from({ length: 16 }, (_, i) => ({
-        seatRow: "A",
-        seatNumber: i + 1,
-        code: `A-${i + 1}`,
-        status: "available",
-      })),
+      seats: Array.from({ length: 16 }, (_, i) =>
+        buildSeat("Main Hall", "A", i + 1),
+      ),
     },
   ],
 });
 
+// Strip the UI-only fields (perksInput, tier-level seatSection/seatRow, ids and
+// timestamps) so the body matches what the API accepts.
+const buildEventPayload = (form) => ({
+  name: form.name,
+  artist: form.artist,
+  artistDescription: form.artistDescription,
+  category: form.category,
+  description: form.description,
+  image: form.image,
+  date: form.date,
+  status: form.status,
+  venueName: form.venueName,
+  address: form.address,
+  venueCapacity: Number(form.venueCapacity),
+  tickets: (form.tickets || []).map((ticket) => {
+    const seats = (ticket.seats || []).map((seat) => ({
+      seatSection: seat.seatSection,
+      seatRow: seat.seatRow,
+      seatNumber: Number(seat.seatNumber),
+      code: seat.code,
+      status: seat.status,
+    }));
+
+    return {
+      ticketType: ticket.ticketType,
+      ticketDescription: ticket.ticketDescription,
+      ticketPerks: ticket.ticketPerks || [],
+      price: Number(ticket.price),
+      // The tier's declared quantity always matches the seats it owns
+      quantity: seats.length || Number(ticket.quantity) || 0,
+      seats,
+    };
+  }),
+});
+
 const categories = ref(eventCategories);
-const events = ref(mockEvents);
+const events = ref([]);
+const isLoading = ref(false);
+const isSaving = ref(false);
+
+const loadEvents = async () => {
+  isLoading.value = true;
+  try {
+    // The page filters and paginates locally, so pull a full page of results
+    const response = await api.get("/admin/events", {
+      params: { page: 1, limit: 100 },
+    });
+    events.value = (response.data.events || []).map(toFormEvent);
+  } catch (e) {
+    notyf.error(e.response?.data?.message || "Failed to load events.");
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+onMounted(loadEvents);
 
 const searchQuery = ref("");
 const selectedCategory = ref("");
@@ -69,15 +153,21 @@ const isOverCapacity = computed(() => {
 });
 
 const filteredEvents = computed(() => {
+  const query = searchQuery.value.toLowerCase();
+
+  // API payloads can omit optional strings, so coerce before matching
+  const matchesQuery = (value) =>
+    String(value || "")
+      .toLowerCase()
+      .includes(query);
+
   return events.value.filter((event) => {
-    const query = searchQuery.value.toLowerCase();
     const matchesSearch =
-      event.name.toLowerCase().includes(query) ||
-      event.artist.toLowerCase().includes(query) ||
-      (event.artistDescription &&
-        event.artistDescription.toLowerCase().includes(query)) ||
-      event.venueName.toLowerCase().includes(query) ||
-      event.address.toLowerCase().includes(query);
+      matchesQuery(event.name) ||
+      matchesQuery(event.artist) ||
+      matchesQuery(event.artistDescription) ||
+      matchesQuery(event.venueName) ||
+      matchesQuery(event.address);
     const matchesCategory = selectedCategory.value
       ? event.category === selectedCategory.value
       : true;
@@ -114,24 +204,54 @@ const closeModal = () => {
   form.value = getDefaultForm();
 };
 
-const saveEvent = () => {
-  if (isEditing.value) {
-    const index = events.value.findIndex((e) => e.id === form.value.id);
-    if (index !== -1) events.value[index] = { ...form.value };
-  } else {
-    events.value.unshift({ ...form.value, id: Date.now() });
-    currentPage.value = 1;
+const saveEvent = async () => {
+  if (isSaving.value) return;
+  isSaving.value = true;
+  try {
+    const payload = buildEventPayload(form.value);
+
+    if (isEditing.value) {
+      const response = await api.put(`/admin/events/${form.value.id}`, payload);
+      const index = events.value.findIndex((e) => e.id === form.value.id);
+      if (index !== -1) {
+        events.value[index] = toFormEvent(response.data.event);
+      }
+      notyf.success(response.data.message);
+    } else {
+      const response = await api.post("/admin/events", payload);
+      events.value.unshift(toFormEvent(response.data.event));
+      currentPage.value = 1;
+      notyf.success(response.data.message);
+    }
+
+    closeModal();
+  } catch (e) {
+    notyf.error(e.response?.data?.message || "Failed to save the event.");
+  } finally {
+    isSaving.value = false;
   }
-  closeModal();
 };
 
-const deleteEvent = () => {
-  if (eventToDelete.value) {
-    events.value = events.value.filter((e) => e.id !== eventToDelete.value.id);
+const deleteEvent = async () => {
+  if (!eventToDelete.value || isSaving.value) return;
+  isSaving.value = true;
+  try {
+    const response = await api.delete(`/admin/events/${eventToDelete.value.id}`);
+
+    events.value = events.value.filter(
+      (e) => e.id !== eventToDelete.value.id,
+    );
     eventToDelete.value = null;
+
     if (currentPage.value > totalPages.value) {
       currentPage.value = Math.max(1, totalPages.value);
     }
+
+    notyf.success(response.data.message);
+  } catch (e) {
+    notyf.error(e.response?.data?.message || "Failed to delete the event.");
+  } finally {
+    isSaving.value = false;
   }
 };
 
@@ -146,12 +266,9 @@ const addTicketTier = () => {
     seatRow: rowName,
     price: 0,
     quantity: 12,
-    seats: Array.from({ length: 12 }, (_, i) => ({
-      seatRow: rowName,
-      seatNumber: i + 1,
-      code: `${rowName}-${i + 1}`,
-      status: "available",
-    })),
+    seats: Array.from({ length: 12 }, (_, i) =>
+      buildSeat("Section " + rowName, rowName, i + 1),
+    ),
   });
 };
 
@@ -162,17 +279,47 @@ const removeTicketTier = (index) => {
 const generateSeatsForTier = (ticket) => {
   const count = Math.max(1, Math.min(500, Number(ticket.quantity) || 1));
   const row = (ticket.seatRow || "A").trim().toUpperCase();
-  ticket.seats = Array.from({ length: count }, (_, i) => ({
-    seatRow: row,
-    seatNumber: i + 1,
-    code: `${row}-${i + 1}`,
-    status: "available",
-  }));
+  const section = (ticket.seatSection || "Section " + row).trim();
+  ticket.seats = Array.from({ length: count }, (_, i) =>
+    buildSeat(section, row, i + 1),
+  );
+  // Keep the declared quantity in step with the seats just generated
+  ticket.quantity = count;
 };
 
-const cycleSeatStatus = (seat) => {
+const cycleSeatStatus = async (seat) => {
+  const event = activeSeatMapEvent.value;
+  if (!event || isSaving.value) return;
+
+  // Seats are nested under a tier, so find the one that owns this seat
+  const ticket = (event.tickets || []).find((t) =>
+    (t.seats || []).some((s) => s.code === seat.code),
+  );
+
+  if (!ticket) {
+    notyf.error("Could not find the ticket tier for this seat.");
+    return;
+  }
+
   const order = ["available", "hold", "sold", "blocked"];
-  seat.status = order[(order.indexOf(seat.status) + 1) % order.length];
+  const nextStatus = order[(order.indexOf(seat.status) + 1) % order.length];
+
+  isSaving.value = true;
+  try {
+    const response = await api.patch(
+      `/admin/events/${event.id}/tickets/${ticket.id}/seats/${encodeURIComponent(seat.code)}`,
+      { status: nextStatus },
+    );
+
+    seat.status = nextStatus;
+    notyf.success(response.data.message);
+  } catch (e) {
+    notyf.error(
+      e.response?.data?.message || "Failed to update the seat status.",
+    );
+  } finally {
+    isSaving.value = false;
+  }
 };
 
 const handleImageUpload = (e) => {
@@ -257,7 +404,7 @@ const getTotalSeatsCount = (tickets) =>
 
       <!-- Event Table Component -->
       <EventTable
-        v-if="paginatedEvents.length > 0"
+        v-if="!isLoading && paginatedEvents.length > 0"
         :events="paginatedEvents"
         :current-page="currentPage"
         :total-pages="totalPages"
@@ -266,6 +413,17 @@ const getTotalSeatsCount = (tickets) =>
         @open-seat-map="(ev) => (activeSeatMapEvent = ev)"
         @edit-event="(ev) => openModal(ev)"
         @confirm-delete="(ev) => (eventToDelete = ev)" />
+
+      <!-- Loading State -->
+      <div
+        v-else-if="isLoading"
+        class="card rounded-4 p-5 text-center admin-event-empty-state-box">
+        <div
+          class="spinner-border spinner-border-sm me-2"
+          role="status"
+          aria-hidden="true"></div>
+        <span class="admin-event-dashboard-subtitle">Loading events...</span>
+      </div>
 
       <!-- Empty State -->
       <div
