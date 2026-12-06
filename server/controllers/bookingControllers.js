@@ -698,19 +698,44 @@ module.exports.updateBookingStatusAdmin = async (req, res) => {
       ]);
       booking.expiresAt = null;
     } else if (nextStatus === "confirmed") {
-      await Promise.all([
-        updateEventSeats(booking.event_id, booking.items, {
-          status: "sold",
-          lockedBy: booking.user_id,
-          expiresAt: null,
-        }),
-        Ticket.updateMany(
-          { booking_id: booking._id },
-          { $set: { ticketStatus: "valid" } },
-        ),
-      ]);
-      booking.expiresAt = null;
+      await updateEventSeats(booking.event_id, booking.items, {
+        status: "sold",
+        lockedBy: booking.user_id,
+        expiresAt: null,
+      });
+
+    const existingTickets = await Ticket.countDocuments({ booking_id: booking._id });
+
+    if (existingTickets > 0) {
+      await Ticket.updateMany(
+        { booking_id: booking._id },
+        { $set: { ticketStatus: "valid" } }
+      );
+    } else {
+      const ticketsToInsert = [];
+      let counter = 0;
+      for (const item of booking.items) {
+        for (const seatCode of item.seatCodes) {
+          ticketsToInsert.push({
+            booking_id: booking._id,
+            user_id: booking.user_id,
+            event_id: booking.event_id,
+            ticketType_id: item.ticketType_id,
+            ticketType: item.ticketType,
+            seatSection: item.seatSection,
+            seatCode,
+            ticketCode: generateTicketCode(counter++),
+            ticketStatus: "valid",
+          });
+        }
+      }
+      if (ticketsToInsert.length > 0) {
+        await Ticket.insertMany(ticketsToInsert);
+      }
     }
+
+    booking.expiresAt = null;
+  }
 
     booking.bookingStatus = nextStatus;
     await booking.save();
