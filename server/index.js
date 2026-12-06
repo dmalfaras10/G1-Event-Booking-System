@@ -6,6 +6,7 @@ const subscriptionRoutes = require('./routes/subscriptionRoutes');
 const adminSubscriptionRoutes = require('./routes/adminSubscriptionRoutes');
 const adminEventRoutes = require("./routes/adminEventRoutes");
 const bookingRoutes = require("./routes/bookingRoutes");
+const eventRoutes = require("./routes/eventRoutes");
 const cors = require("cors");
 
 // Initialize Express application
@@ -36,6 +37,7 @@ app.use("/membership", subscriptionRoutes);
 app.use("/admin/membership", adminSubscriptionRoutes);
 app.use("/bookings", bookingRoutes);
 app.use("/admin/events", adminEventRoutes);
+app.use("/events", eventRoutes);
 
 
 // Start listening only when this file is run directly (not when imported by tests)
