@@ -11,9 +11,10 @@ const globalStore = useGlobalStore();
 const { getUserDetails, user } = globalStore;
 
 const showPassword = ref(false);
-const isEnabled = ref(false);
 const email = ref("");
 const password = ref("");
+const isEnabled = ref(false);
+const isLoading = ref(false);
 
 watch([email, password], (currentValue) => {
   if (currentValue.every((input) => input !== "")) {
@@ -33,6 +34,9 @@ const redirectByUserRole = () => {
 
 async function handleSubmit(event) {
   event.preventDefault();
+  if (isLoading.value) return;
+
+  isLoading.value = true;
 
   try {
     const res = await api.post("/users/login", {
@@ -53,14 +57,16 @@ async function handleSubmit(event) {
     }
   } catch (e) {
     if (
-      e.response.status === 400 ||
-      e.response.status === 401 ||
-      e.response.status === 404
+      e.response?.status === 400 ||
+      e.response?.status === 401 ||
+      e.response?.status === 404
     ) {
       notyf.error(e.response.data.message);
     } else {
       notyf.error("Login Failed. Please contact administrator.");
     }
+  } finally {
+    isLoading.value = false;
   }
 }
 
@@ -141,8 +147,17 @@ onBeforeMount(() => {
             <button
               type="submit"
               class="btn btn-lg login-submit-btn fw-bold py-3"
-              :disabled="!isEnabled">
-              Sign In <span class="ms-1">→</span>
+              :disabled="!isEnabled || isLoading">
+              <span v-if="isLoading">
+                <span
+                  class="spinner-border spinner-border-sm me-2"
+                  role="status"
+                  aria-hidden="true"></span>
+                Signing In...
+              </span>
+              <span v-else>
+                Sign In <span class="ms-1">→</span>
+              </span>
             </button>
           </div>
           <!-- Footer Links: Forgot Password & Create Account -->

@@ -19,6 +19,7 @@ const lastName = ref("");
 const mobile = ref("");
 const agreeTerms = ref(false);
 const isEnabled = ref(false);
+const isLoading = ref(false);
 
 watch(
   [email, password, confirmPass, firstName, lastName, mobile, agreeTerms],
@@ -37,6 +38,9 @@ watch(
 
 async function handleSubmit(event) {
   event.preventDefault();
+  if (isLoading.value) return;
+
+  isLoading.value = true;
 
   try {
     const response = await api.post("/users/register", {
@@ -64,6 +68,8 @@ async function handleSubmit(event) {
     } else {
       notyf.error("Registration Failed. Please contact administrator.");
     }
+  } finally {
+    isLoading.value = false;
   }
 }
 
@@ -240,16 +246,24 @@ onBeforeMount(() => {
             <button
               type="submit"
               class="btn btn-lg register-submit-btn fw-bold py-3"
-              :disabled="!isEnabled">
-              Create Account <span class="ms-1">→</span>
+              :disabled="!isEnabled || isLoading">
+              <span v-if="isLoading">
+                <span
+                  class="spinner-border spinner-border-sm me-2"
+                  role="status"
+                  aria-hidden="true"></span>
+                Creating Account...
+              </span>
+              <span v-else>
+                Create Account <span class="ms-1">→</span>
+              </span>
             </button>
           </div>
           <!-- Footer Link -->
           <p class="text-center register-text-muted small mb-0 mt-1">
             Already have an account?
-            <a href="/login" class="register-gold-link fw-semibold ms-1"
-              >Sign in</a
-            >
+            <router-link to="/login" class="register-gold-link fw-semibold ms-1"
+              >Sign in</router-link>
           </p>
         </form>
       </div>
