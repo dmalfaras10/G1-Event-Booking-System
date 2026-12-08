@@ -1,15 +1,19 @@
 <script setup>
-import { ref, computed } from "vue";
-import { mockSubscriptionPlans } from "../data/mockSubscriptions.js";
+import { ref, computed, onMounted } from "vue";
+import { useRouter } from "vue-router";
+import { Notyf } from "notyf";
+import api from "../api.js";
+import { useGlobalStore } from "../stores/global.js";
+import SubscriptionCheckout from "../components/SubscriptionCheckout.vue";
 
-// Filter out inactive plans so only active tiers remain
-const activeSubscriptionPlans = computed(() => {
-  return mockSubscriptionPlans.filter(
-    (plan) => plan.subscriptionStatus === "Active",
-  );
-});
+const router = useRouter();
+const globalStore = useGlobalStore();
+const notyf = new Notyf({ duration: 3000, position: { x: "right", y: "top" } });
 
-// Tier-specific metadata for badges, icons, descriptions, and themes
+const subscriptionPlans = ref([]);
+const isLoadingPlans = ref(true);
+const selectedPlan = ref(null);
+
 const getTierConfig = (type) => {
   switch (type) {
     case "Bronze":
@@ -43,7 +47,56 @@ const getTierConfig = (type) => {
   }
 };
 
-// FAQ data & state
+const activeSubscriptionPlans = computed(() => {
+  return subscriptionPlans.value.filter(
+    (plan) => plan.subscriptionStatus === "Active"
+  );
+});
+
+const subscribedPlanIds = computed(() => {
+  const now = Date.now();
+  const subs = globalStore.userSubscriptions?.value ?? globalStore.userSubscriptions ?? [];
+  return new Set(
+    subs
+      .filter((sub) => !sub.endDate || new Date(sub.endDate).getTime() > now)
+      .map((sub) => {
+        const planRef = sub.subscriptionPlanId;
+        const id = typeof planRef === "object" && planRef !== null ? planRef._id : planRef;
+        return String(id);
+      })
+  );
+});
+
+const isPlanSubscribed = (planId) => subscribedPlanIds.value.has(String(planId));
+
+function openCheckout(plan) {
+  if (!globalStore.user?.token) {
+    notyf.error("Please sign in to subscribe to a VIP tier.");
+    router.push({ name: "Login" });
+    return;
+  }
+  if (isPlanIncludedOrSubscribed(plan)) return;
+  selectedPlan.value = plan;
+}
+
+async function refreshSubscriptions() {
+  if (typeof globalStore.getUserSubscriptions === "function") {
+    await globalStore.getUserSubscriptions();
+  }
+}
+
+async function fetchPlans() {
+  isLoadingPlans.value = true;
+  try {
+    const { data } = await api.get("/membership");
+    subscriptionPlans.value = Array.isArray(data) ? data : data.plans || [];
+  } catch {
+    notyf.error("Failed to load subscription plans.");
+  } finally {
+    isLoadingPlans.value = false;
+  }
+}
+
 const openFaqId = ref(1);
 
 const toggleFaq = (id) => {
@@ -83,11 +136,88 @@ const vipFaqsData = [
       "Active passes can be securely transferred to designated guest folios instantly without fees up to 24 hours prior to curtain via the Ticket Vault interface.",
   },
 ];
+
+onMounted(async () => {
+  await Promise.all([fetchPlans(), refreshSubscriptions()]);
+});
+
+const TIER_RANK = {
+  Bronze: 1,
+  Silver: 2,
+  Gold: 3,
+};
+
+const getTierRank = (type) => TIER_RANK[String(type || "").trim()] || 0;
+
+const activeSubscriptions = computed(() => {
+  const now = Date.now();
+  const subs =
+    globalStore.userSubscriptions?.value ??
+    globalStore.userSubscriptions ??
+    [];
+
+  return subs.filter(
+    (sub) => !sub.endDate || new Date(sub.endDate).getTime() > now
+  );
+});
+
+const plansById = computed(() => {
+  const map = {};
+  for (const plan of subscriptionPlans.value) {
+    if (plan?._id) {
+      map[String(plan._id)] = plan;
+    }
+  }
+  return map;
+});
+
+const highestSubscribedRank = computed(() => {
+  let maxRank = 0;
+
+  for (const sub of activeSubscriptions.value) {
+    const planRef = sub.subscriptionPlanId;
+    const planId =
+      typeof planRef === "object" && planRef !== null ? planRef._id : planRef;
+    const matchedPlan = plansById.value[String(planId)];
+
+    const tierType =
+      sub.subscriptionType ||
+      (typeof planRef === "object" && planRef !== null
+        ? planRef.subscriptionType
+        : null) ||
+      matchedPlan?.subscriptionType;
+
+    const rank = getTierRank(tierType);
+    if (rank > maxRank) {
+      maxRank = rank;
+    }
+  }
+
+  return maxRank;
+});
+
+const isPlanIncludedOrSubscribed = (plan) => {
+  const planRank = getTierRank(plan?.subscriptionType);
+  return planRank > 0 && planRank <= highestSubscribedRank.value;
+};
+
+const getTierButtonLabel = (plan) => {
+  if (!isPlanIncludedOrSubscribed(plan)) {
+    return getTierConfig(plan.subscriptionType).ctaLabel;
+  }
+
+  const planRank = getTierRank(plan.subscriptionType);
+  if (planRank < highestSubscribedRank.value) {
+    return `INCLUDED IN HIGHER TIER`;
+  }
+
+  return `${String(plan.subscriptionType || "").toUpperCase()} TIER ACTIVE`;
+};
 </script>
 
 <template>
   <div class="vip-portal-container container py-5 text-white">
-    <!-- HERO SECTION (Targeted Ticketing Access) -->
+    <!-- HERO SECTION -->
     <section class="text-center mb-5 pb-5 hero-section position-relative">
       <div
         class="hero-glow position-absolute top-50 start-50 translate-middle"></div>
@@ -160,7 +290,7 @@ const vipFaqsData = [
               class="icon-box mb-3 d-inline-flex p-3 rounded-3 bg-warning bg-opacity-10 text-warning">
               <i class="bi bi-star fs-4"></i>
             </div>
-            <h4 class="h5 fw-bold text-white mb-2">VIP Perks & Concierge</h4>
+            <h4 class="h5 fw-bold text-white mb-2">VIP Perks &amp; Concierge</h4>
             <p class="small text-secondary-light mb-0">
               Unlock priority seat holds, complimentary lounge drink vouchers,
               waived booking fees, and dedicated concierge support.
@@ -170,7 +300,7 @@ const vipFaqsData = [
       </div>
     </section>
 
-    <!-- HOSPITALITY TIER PORTFOLIOS (UNCHANGED CORE STRUCTURE) -->
+    <!-- HOSPITALITY TIER PORTFOLIOS -->
     <section id="tiers-section" class="mb-5 pb-5">
       <div class="row align-items-end g-3 mb-5">
         <div class="col-lg-7">
@@ -190,15 +320,21 @@ const vipFaqsData = [
         </div>
       </div>
 
-      <div class="row g-4 align-items-stretch justify-content-center">
+      <div v-if="isLoadingPlans" class="text-center py-4 text-secondary-light">
+        Loading subscription plans...
+      </div>
+
+      <div v-else class="row g-4 align-items-stretch justify-content-center">
         <div
           v-for="plan in activeSubscriptionPlans"
           :key="plan._id"
           class="col-12 col-md-6 col-xl-4">
           <div
             class="tier-card rounded-4 p-4 h-100 d-flex flex-column justify-content-between position-relative shadow-lg"
-            :class="getTierConfig(plan.subscriptionType).themeClass">
-            <!-- Floating Badge for Gold Tier -->
+            :class="[
+              getTierConfig(plan.subscriptionType).themeClass,
+              { 'tier-card-subscribed': isPlanIncludedOrSubscribed(plan) }
+            ]">
             <div
               v-if="plan.subscriptionType === 'Gold'"
               class="position-absolute top-0 start-50 translate-middle">
@@ -209,7 +345,6 @@ const vipFaqsData = [
             </div>
 
             <div>
-              <!-- Tier Title & Flavor Description -->
               <div
                 class="d-flex align-items-center justify-content-between mt-4 mb-2">
                 <h3 class="fw-bold text-white mb-0">
@@ -229,11 +364,10 @@ const vipFaqsData = [
                 {{ getTierConfig(plan.subscriptionType).description }}
               </p>
 
-              <!-- Price Block -->
               <div class="mb-4">
                 <span class="display-6 fw-bold tier-price">
                   &#8369;{{
-                    plan.subscriptionPrice.toLocaleString("en-US", {
+                    Number(plan.subscriptionPrice || 0).toLocaleString("en-US", {
                       minimumFractionDigits: 0,
                     })
                   }}
@@ -245,12 +379,11 @@ const vipFaqsData = [
 
               <hr class="border-secondary border-opacity-25 my-3" />
 
-              <!-- Perks Checklist -->
               <div class="mb-4">
                 <ul
                   class="list-unstyled extra-small text-secondary-light d-flex flex-column gap-2.5 mb-0">
                   <li
-                    v-for="(perk, idx) in plan.subscriptionPerks.split(', ')"
+                    v-for="(perk, idx) in String(plan.subscriptionPerks || '').split(', ')"
                     :key="idx"
                     class="d-flex align-items-start gap-2.5">
                     <i
@@ -261,12 +394,13 @@ const vipFaqsData = [
               </div>
             </div>
 
-            <!-- Bottom Action Button -->
             <div class="pt-3 border-top border-secondary border-opacity-25">
               <button
                 type="button"
-                class="btn w-100 py-2.5 fw-semibold tier-btn">
-                {{ getTierConfig(plan.subscriptionType).ctaLabel }}
+                class="btn w-100 py-2.5 fw-semibold tier-btn"
+                :disabled="isPlanIncludedOrSubscribed(plan)"
+                @click="openCheckout(plan)">
+                {{ getTierButtonLabel(plan) }}
               </button>
             </div>
           </div>
@@ -274,7 +408,7 @@ const vipFaqsData = [
       </div>
     </section>
 
-    <!-- VIP PATRONAGE FAQ (UNCHANGED CORE STRUCTURE) -->
+    <!-- VIP PATRONAGE FAQ -->
     <section id="vip-faq-section" class="mb-4">
       <div class="text-center mx-auto mb-4 faq-header-width">
         <span class="text-uppercase small fw-bold browse-lineup-title">
@@ -318,6 +452,12 @@ const vipFaqsData = [
       </div>
     </section>
   </div>
+
+  <SubscriptionCheckout
+    v-if="selectedPlan"
+    :plan="selectedPlan"
+    @close="selectedPlan = null"
+    @subscribed="refreshSubscriptions" />
 </template>
 
 <style scoped>
@@ -351,7 +491,6 @@ const vipFaqsData = [
   letter-spacing: 1.5px;
 }
 
-/* Hero Enhancements */
 .hero-section {
   padding-top: 2rem;
 }
@@ -392,7 +531,6 @@ const vipFaqsData = [
   box-shadow: 0 0 20px rgba(243, 198, 79, 0.2);
 }
 
-/* Highlight Cards */
 .feature-highlight-card {
   background-color: rgba(23, 23, 26, 0.6);
   backdrop-filter: blur(10px);
@@ -406,7 +544,6 @@ const vipFaqsData = [
   border-color: rgba(243, 198, 79, 0.4) !important;
 }
 
-/* Base Tier Card */
 .tier-card {
   background-color: var(--bg-surface, #131316);
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
@@ -420,7 +557,23 @@ const vipFaqsData = [
   transform: translateY(-6px);
 }
 
-/* BRONZE TIER THEME */
+.tier-card-subscribed {
+  opacity: 0.48;
+  filter: grayscale(0.85);
+}
+
+.tier-card-subscribed:hover {
+  transform: none;
+}
+
+.tier-card-subscribed .tier-btn:disabled {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #9ca3af;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
 .tier-bronze:hover {
   border-color: rgba(205, 127, 50, 0.45);
 }
@@ -446,7 +599,6 @@ const vipFaqsData = [
   color: #0b0b0c;
 }
 
-/* SILVER TIER THEME */
 .tier-silver:hover {
   border-color: rgba(203, 213, 225, 0.45);
 }
@@ -472,7 +624,6 @@ const vipFaqsData = [
   color: #0b0b0c;
 }
 
-/* GOLD TIER THEME (Featured) */
 .featured-tier-card {
   background-color: #17171a;
   border: 1px solid rgba(243, 198, 79, 0.65) !important;
@@ -513,7 +664,6 @@ const vipFaqsData = [
   box-shadow: 0 6px 20px rgba(243, 198, 79, 0.4);
 }
 
-/* FAQ Accordion */
 .faq-card {
   background-color: var(--bg-surface, #131316);
   transition: border-color 0.2s ease;

@@ -144,7 +144,7 @@ module.exports.updateProfile = (req, res) => {
             lastName: lastName.trim(),
             mobileNo: mobileNo.trim()
         },
-        { new: true, runValidators: true }
+        { returnDocument: 'after', runValidators: true }
     )
     .select("-password -resetPasswordToken -resetPasswordExpires")
     .then(updatedUser => {
@@ -350,4 +350,16 @@ module.exports.resetPassword = (req, res) => {
         })
         .catch(error => errorHandler(error, req, res));
     }
+};
+
+module.exports.getAllUsers = (req, res) => {
+    return User.find({})
+        .select("-password -resetPasswordToken -resetPasswordExpires")
+        .sort({ createdAt: -1 })
+        .then(users => res.status(200).send({
+            success: true,
+            message: "Users retrieved successfully.",
+            users
+        }))
+        .catch(error => errorHandler(error, req, res));
 };

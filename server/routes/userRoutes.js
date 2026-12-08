@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const userController = require('../controllers/userControllers');
-const { verify } = require("../auth");
+const { verify, verifyAdmin } = require("../auth");
 
 // Public authentication routes
 router.post("/register", userController.registerUser);
@@ -16,5 +16,6 @@ router.get("/details", verify, userController.getProfile);
 router.patch("/details", verify, userController.updateProfile);
 router.put("/change-password", verify, userController.changePassword);
 
+router.get("/all", verify, verifyAdmin, userController.getAllUsers);
 
 module.exports = router;

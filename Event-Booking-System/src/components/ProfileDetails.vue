@@ -9,9 +9,9 @@ import { useGlobalStore } from "../stores/global";
 const emit = defineEmits(["updated"]);
 
 const router = useRouter();
-const { user, getUserDetails } = useGlobalStore();
+const globalStore = useGlobalStore();
+const { user, getUserDetails } = globalStore;
 const notyf = new Notyf();
-
 const profileDetails = ref(null);
 const isLoading = ref(true);
 const isSaving = ref(false);
@@ -118,7 +118,110 @@ async function saveChanges() {
   }
 }
 
+const TIER_RANK = {
+  Bronze: 1,
+  Silver: 2,
+  Gold: 3,
+};
+
+const getTierRank = (type) => TIER_RANK[String(type || "").trim()] || 0;
+
+const plansById = ref({});
+
+async function refreshUserSubscriptions() {
+  if (typeof globalStore.getUserSubscriptions === "function") {
+    await globalStore.getUserSubscriptions();
+  }
+
+  try {
+    const { data } = await api.get("/membership");
+    const plans = Array.isArray(data) ? data : data.plans || [];
+    const map = {};
+    for (const plan of plans) {
+      if (plan?._id) {
+        map[String(plan._id)] = plan;
+      }
+    }
+    plansById.value = map;
+  } catch {
+    plansById.value = {};
+  }
+}
+
+const activeSubscriptions = computed(() => {
+  const now = Date.now();
+  const subs =
+    globalStore.userSubscriptions?.value ??
+    globalStore.userSubscriptions ??
+    [];
+
+  return subs.filter(
+    (sub) => !sub.endDate || new Date(sub.endDate).getTime() > now
+  );
+});
+
+const highestActiveTier = computed(() => {
+  let best = null;
+
+  for (const sub of activeSubscriptions.value) {
+    const planRef = sub.subscriptionPlanId;
+    const planId =
+      typeof planRef === "object" && planRef !== null ? planRef._id : planRef;
+    const matchedPlan = plansById.value[String(planId)] || {};
+
+    const tierType =
+      sub.subscriptionType ||
+      (typeof planRef === "object" && planRef !== null
+        ? planRef.subscriptionType
+        : null) ||
+      matchedPlan.subscriptionType ||
+      "VIP";
+
+    const perksRaw =
+      sub.subscriptionPerks ||
+      (typeof planRef === "object" && planRef !== null
+        ? planRef.subscriptionPerks
+        : null) ||
+      matchedPlan.subscriptionPerks ||
+      "";
+
+    const perksList = String(perksRaw)
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+    const rank = getTierRank(tierType);
+
+    if (!best || rank > best.rank) {
+      best = {
+        rank,
+        tierType,
+        perksList,
+        endDate: sub.endDate || null,
+      };
+    }
+  }
+
+  return best;
+});
+
+const isVipMember = computed(() => Boolean(highestActiveTier.value));
+
+const formattedVipValidUntil = computed(() => {
+  const raw = highestActiveTier.value?.endDate;
+  if (!raw) return "";
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return "";
+
+  return parsed.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+});
+
 onBeforeMount(async () => {
+  await refreshUserSubscriptions();
   if (!user.token) {
     router.push({ path: "/login" });
     return;
@@ -138,6 +241,19 @@ onBeforeMount(async () => {
     isLoading.value = false;
   }
 });
+
+const activeTierNames = computed(() => {
+  return activeSubscriptions.value.map((sub) => {
+    if (sub.subscriptionType) return sub.subscriptionType;
+    const planRef = sub.subscriptionPlanId;
+    if (planRef && typeof planRef === "object" && planRef.subscriptionType) {
+      return planRef.subscriptionType;
+    }
+    const planId = typeof planRef === "object" && planRef !== null ? planRef._id : planRef;
+    return plansById.value[String(planId)] || "VIP";
+  });
+});
+
 </script>
 
 <template>
@@ -184,7 +300,60 @@ onBeforeMount(async () => {
                 profileDetails._id || "—"
               }}</span>
             </div>
-            <h2 class="text-white fw-bold mb-2">{{ fullName || "Attendee" }}</h2>
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <h2 class="text-white fw-bold mb-0">{{ fullName || "Attendee" }}</h2>
+                <span
+                  v-if="isVipMember"
+                  class="badge rounded-pill bg-warning text-dark fw-bold px-3 py-1">
+                  <i class="bi bi-gem me-1"></i>VIP Member · {{ highestActiveTier.tierType }} Tier
+                </span>
+                <span
+                  v-else
+                  class="badge rounded-pill bg-secondary bg-opacity-25 text-vault-muted fw-semibold px-3 py-1">
+                  Standard Member
+                </span>
+              </div>
+              <!-- Active VIP Membership Privileges Card -->
+<!-- <div v-if="isVipMember" class="col-12">
+  <div class="bg-surface border border-gold border-opacity-50 rounded-3 p-4">
+    <div
+      class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+      <div>
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-award-fill text-gold"></i>
+          <h5 class="text-white fw-semibold mb-0">
+            {{ highestActiveTier.tierType }} Tier Privileges
+          </h5>
+        </div>
+        <p v-if="formattedVipValidUntil" class="text-vault-muted small mb-0 mt-1">
+          Active pass valid until
+          <strong class="text-white fw-normal">{{ formattedVipValidUntil }}</strong>
+        </p>
+      </div>
+
+      <router-link
+        v-if="highestActiveTier.tierType !== 'Gold'"
+        to="/vip"
+        class="btn btn-sm btn-outline-warning px-3">
+        Upgrade Tier
+      </router-link>
+    </div>
+
+    <div
+      v-if="highestActiveTier.perksList.length"
+      class="row g-2 pt-2 border-top border-subtle">
+      <div
+        v-for="(perk, idx) in highestActiveTier.perksList"
+        :key="idx"
+        class="col-12 col-md-6">
+        <div class="d-flex align-items-start gap-2 small text-white py-1">
+          <i class="bi bi-check-circle-fill text-gold mt-1 flex-shrink-0"></i>
+          <span>{{ perk }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div> -->
             <div
               class="d-flex flex-wrap gap-3 text-vault-muted small text-meta">
               <span v-if="formattedMemberSince">

@@ -1733,6 +1733,24 @@ body {
   opacity: 0;
 }
 
+.tier-card-subscribed {
+  opacity: 0.48;
+  filter: grayscale(0.85);
+  pointer-events: auto;
+}
+
+.tier-card-subscribed:hover {
+  transform: none;
+}
+
+.tier-card-subscribed .tier-btn:disabled {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #9ca3af;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
 /* Home Page - Featured Event End  */
 
 /* Home Page - CTA Partner Start */
