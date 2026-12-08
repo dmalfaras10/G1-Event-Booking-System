@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onBeforeMount } from "vue";
+import { ref, watch, onBeforeMount } from "vue";
 import { Notyf } from "notyf";
 import { useGlobalStore } from "../stores/global.js";
 import { useRouter } from "vue-router";
@@ -13,7 +13,16 @@ const { getUserDetails, user } = globalStore;
 const showPassword = ref(false);
 const email = ref("");
 const password = ref("");
+const isEnabled = ref(false);
 const isLoading = ref(false);
+
+watch([email, password], (currentValue) => {
+  if (currentValue.every((input) => input !== "")) {
+    isEnabled.value = true;
+  } else {
+    isEnabled.value = false;
+  }
+});
 
 const redirectByUserRole = () => {
   if (user.isAdmin) {
@@ -138,7 +147,7 @@ onBeforeMount(() => {
             <button
               type="submit"
               class="btn btn-lg login-submit-btn fw-bold py-3"
-              :disabled="isLoading">
+              :disabled="!isEnabled || isLoading">
               <span v-if="isLoading">
                 <span
                   class="spinner-border spinner-border-sm me-2"
