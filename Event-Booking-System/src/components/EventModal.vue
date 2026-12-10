@@ -14,9 +14,17 @@ defineEmits([
   "add-tier",
   "remove-tier",
   "update-perks",
+  "add-seat-row",
+  "remove-seat-row",
   "generate-seats",
   "cycle-seat",
 ]);
+
+const getRowSeatsTotal = (ticket) =>
+  (ticket.seatRows || []).reduce(
+    (sum, r) => sum + (Number(r.count) || 0),
+    0,
+  );
 
 const getTotalSeatsCount = (tickets) =>
   tickets
@@ -36,6 +44,69 @@ const adminEventGetSeatStatusClass = (status) => {
     default:
       return "admin-event-status-available";
   }
+};
+
+// One aligned line per row for the editable seats: rows grouped from the
+// seats themselves, sorted by seat number (column), with empty cells for
+// missing numbers so columns line up across rows. Wrappers keep a reference
+// to the original seat object so cycling mutates the form seat.
+const groupedSeatRows = (ticket) => {
+  const rowsMap = new Map();
+  (ticket.seats || []).forEach((seat, index) => {
+    const section = seat.seatSection || ticket.seatSection || "";
+    const row =
+      seat.seatRow ||
+      ticket.seatRow ||
+      String(seat.code || "")
+        .split("-")
+        .slice(0, -1)
+        .join("-") ||
+      "—";
+    const seatNumber =
+      Number(seat.seatNumber) ||
+      Number(String(seat.code || "").split("-").pop()) ||
+      index + 1;
+    const key = `${section}||${row}`;
+    if (!rowsMap.has(key)) rowsMap.set(key, { section, row, cells: [] });
+    rowsMap.get(key).cells.push({ seat, seatNumber });
+  });
+
+  const entries = [...rowsMap.values()];
+  const sections = new Set(entries.map((e) => e.section));
+  const rows = entries
+    .sort(
+      (a, b) =>
+        a.section.localeCompare(b.section, undefined, {
+          numeric: true,
+          sensitivity: "base",
+        }) ||
+        a.row.localeCompare(b.row, undefined, {
+          numeric: true,
+          sensitivity: "base",
+        }),
+    )
+    .map((e) => ({
+      row: e.row,
+      label:
+        sections.size > 1 && e.section
+          ? `${e.section} — Row ${e.row}`
+          : `Row ${e.row}`,
+      cells: [...e.cells].sort((a, b) => a.seatNumber - b.seatNumber),
+    }));
+  const columns = Math.max(
+    0,
+    ...rows.flatMap((r) => r.cells.map((c) => c.seatNumber)),
+  );
+  return {
+    columns,
+    rows: rows.map((r) => {
+      const byNumber = new Map(r.cells.map((c) => [c.seatNumber, c]));
+      return {
+        ...r,
+        cells: Array.from({ length: columns }, (_, i) => byNumber.get(i + 1)),
+      };
+    }),
+  };
 };
 </script>
 
@@ -291,7 +362,7 @@ const adminEventGetSeatStatusClass = (status) => {
             :key="index"
             class="p-3 rounded-3 mb-3 admin-event-modal-tier-card">
             <div class="row g-2 align-items-end mb-2">
-              <div class="col-12 col-md-3">
+              <div class="col-12 col-md-5">
                 <label
                   class="form-label fs-8 mb-1 admin-event-dashboard-subtitle"
                   >Ticket Type *</label
@@ -303,31 +374,7 @@ const adminEventGetSeatStatusClass = (status) => {
                   placeholder="VIP"
                   class="form-control form-control-sm shadow-none admin-event-modal-text-input" />
               </div>
-              <div class="col-12 col-md-3">
-                <label
-                  class="form-label fs-8 mb-1 admin-event-dashboard-subtitle"
-                  >Seat Section *</label
-                >
-                <input
-                  v-model="ticket.seatSection"
-                  type="text"
-                  required
-                  placeholder="Orchestra"
-                  class="form-control form-control-sm shadow-none admin-event-modal-text-input" />
-              </div>
-              <div class="col-12 col-md-2">
-                <label
-                  class="form-label fs-8 mb-1 admin-event-dashboard-subtitle"
-                  >Row *</label
-                >
-                <input
-                  v-model="ticket.seatRow"
-                  type="text"
-                  required
-                  placeholder="A"
-                  class="form-control form-control-sm shadow-none admin-event-modal-text-input" />
-              </div>
-              <div class="col-12 col-md-3">
+              <div class="col-12 col-md-6">
                 <label
                   class="form-label fs-8 mb-1 admin-event-dashboard-subtitle"
                   >Price (₱) *</label
@@ -375,18 +422,79 @@ const adminEventGetSeatStatusClass = (status) => {
               </div>
             </div>
 
-            <div
-              class="d-flex justify-content-between align-items-center p-2 rounded-2 gap-2 flex-wrap admin-event-modal-generator-bar">
-              <div class="d-flex align-items-center gap-2">
-                <span class="fs-8 admin-event-dashboard-subtitle"
-                  >Generate Qty:</span
+            <!-- Seat rows: set how many seats each row has -->
+            <div class="p-2 rounded-2 admin-event-modal-generator-bar">
+              <div
+                class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-2">
+                <span class="fs-8 fw-medium admin-event-dashboard-subtitle"
+                  >Seat Rows — seats per row *</span
                 >
-                <input
-                  v-model.number="ticket.quantity"
-                  type="number"
-                  min="1"
-                  max="500"
-                  class="form-control form-control-sm shadow-none admin-event-qty-input-field" />
+                <button
+                  type="button"
+                  class="btn btn-sm fs-8 admin-event-add-tier-btn-style"
+                  @click="$emit('add-seat-row', ticket)">
+                  + Add Row
+                </button>
+              </div>
+
+              <div
+                v-for="(rowCfg, rIdx) in ticket.seatRows"
+                :key="rIdx"
+                class="row g-2 align-items-end mb-2">
+                <div class="col-12 col-md-5">
+                  <input
+                    v-model="rowCfg.section"
+                    type="text"
+                    required
+                    placeholder="Section (e.g. Orchestra)"
+                    aria-label="Seat section"
+                    class="form-control form-control-sm shadow-none admin-event-modal-text-input" />
+                </div>
+                <div class="col-4 col-md-2">
+                  <input
+                    v-model="rowCfg.row"
+                    type="text"
+                    required
+                    maxlength="4"
+                    placeholder="Row"
+                    aria-label="Row"
+                    class="form-control form-control-sm shadow-none admin-event-modal-text-input"
+                    @input="rowCfg.row = String(rowCfg.row).toUpperCase()" />
+                </div>
+                <div class="col-5 col-md-3">
+                  <input
+                    v-model.number="rowCfg.count"
+                    type="number"
+                    min="1"
+                    max="500"
+                    required
+                    aria-label="Seats in this row"
+                    class="form-control form-control-sm shadow-none admin-event-qty-input-field" />
+                </div>
+                <div class="col-3 col-md-2 text-end">
+                  <button
+                    type="button"
+                    class="btn btn-sm admin-event-tier-remove-btn"
+                    :disabled="ticket.seatRows.length === 1"
+                    aria-label="Remove this row"
+                    @click="$emit('remove-seat-row', ticket, rIdx)">
+                    &times;
+                  </button>
+                </div>
+              </div>
+
+              <div
+                class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                <span class="fs-8 admin-event-dashboard-subtitle">
+                  Rows total:
+                  <strong class="admin-event-title-text">{{
+                    getRowSeatsTotal(ticket)
+                  }}</strong>
+                  · Active Seats:
+                  <strong class="admin-event-title-text">{{
+                    ticket.seats.length
+                  }}</strong>
+                </span>
                 <button
                   type="button"
                   class="btn btn-sm fs-8 admin-event-generate-seats-action-btn"
@@ -394,29 +502,44 @@ const adminEventGetSeatStatusClass = (status) => {
                   Generate Seats
                 </button>
               </div>
-              <span class="fs-8 admin-event-dashboard-subtitle"
-                >Active Seats:
-                <strong class="admin-event-title-text">{{
-                  ticket.seats.length
-                }}</strong></span
-              >
             </div>
 
+            <!-- Editable seats: click a seat to cycle its status -->
             <div
-              v-if="ticket.seats.length > 0"
-              class="d-flex flex-wrap gap-1 mt-2 p-2 rounded-2 admin-event-seats-preview-scroll">
-              <button
-                v-for="seat in ticket.seats"
-                :key="seat.code"
-                type="button"
-                :class="[
-                  'btn btn-xs fw-bold px-2 py-1 fs-9 rounded-1',
-                  adminEventGetSeatStatusClass(seat.status),
-                ]"
-                @click="$emit('cycle-seat', seat)"
-                :title="`Seat ${seat.code}`">
-                {{ seat.seatNumber }}
-              </button>
+              v-if="ticket.seats && ticket.seats.length > 0"
+              class="mt-2 p-2 rounded-2 edit-seat-map-scroll">
+              <div class="fs-8 admin-event-dashboard-subtitle mb-1">
+                Click a seat to cycle status: available → hold → sold →
+                blocked
+              </div>
+              <div
+                v-for="rowGroup in [groupedSeatRows(ticket)]"
+                :key="ticket.ticketType">
+                <div
+                  v-for="row in rowGroup.rows"
+                  :key="row.row"
+                  class="edit-seat-row"
+                  :style="{ '--seat-columns': rowGroup.columns }">
+                  <span class="edit-seat-row-label">{{ row.label }}</span>
+                  <template v-for="(cell, cIdx) in row.cells" :key="cIdx">
+                    <button
+                      v-if="cell"
+                      type="button"
+                      :class="[
+                        'btn btn-xs fw-bold px-0 fs-9 rounded-1 edit-seat-cell',
+                        adminEventGetSeatStatusClass(cell.seat.status),
+                      ]"
+                      :title="`Seat ${cell.seat.code || `${row.row}-${cell.seatNumber}`} — ${cell.seat.status}`"
+                      @click="$emit('cycle-seat', cell.seat, ticket)">
+                      {{ cell.seatNumber }}
+                    </button>
+                    <span
+                      v-else
+                      class="edit-seat-cell-empty"
+                      aria-hidden="true"></span>
+                  </template>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -440,3 +563,40 @@ const adminEventGetSeatStatusClass = (status) => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.edit-seat-map-scroll {
+  background-color: var(--bg-primary);
+  border: 1px solid var(--border-subtle);
+  max-height: 160px;
+  overflow: auto;
+}
+
+.edit-seat-row {
+  display: grid;
+  grid-template-columns: auto repeat(var(--seat-columns, 0), 2rem);
+  gap: 0.3rem;
+  align-items: center;
+  min-width: max-content;
+  margin-bottom: 0.3rem;
+}
+
+.edit-seat-row-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.edit-seat-cell {
+  width: 2rem;
+  height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.edit-seat-cell-empty {
+  width: 2rem;
+  height: 2rem;
+}
+</style>

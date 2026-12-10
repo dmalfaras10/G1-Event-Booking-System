@@ -47,6 +47,15 @@ const getStatusBadgeClass = (status) => {
   }
 };
 
+// Location lives on the seats, not the tier — derive it from the first seat
+const getTicketLocation = (ticket) => {
+  const seat = ticket.seats?.[0];
+  const section = seat?.seatSection || ticket.seatSection;
+  const row = seat?.seatRow || ticket.seatRow;
+  if (section && row) return `📍 ${section} (Row ${row})`;
+  return section ? `📍 ${section}` : "";
+};
+
 const countAvailableSeats = (seats) =>
   seats ? seats.filter((s) => s.status === "available").length : 0;
 const getTotalSeatsCount = (tickets) =>
@@ -187,9 +196,10 @@ const getEventSeatStats = (event) => {
                           class="fw-semibold small admin-event-title-text"
                           >{{ ticket.ticketType }}</span
                         >
-                        <span class="small admin-event-dashboard-subtitle"
-                          >📍 {{ ticket.seatSection }} (Row
-                          {{ ticket.seatRow }})</span
+                        <span
+                          v-if="getTicketLocation(ticket)"
+                          class="small admin-event-dashboard-subtitle"
+                          >{{ getTicketLocation(ticket) }}</span
                         >
                       </div>
                       <div

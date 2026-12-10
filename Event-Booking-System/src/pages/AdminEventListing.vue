@@ -1,6 +1,5 @@
 <script setup>
 import { ref, computed, watch, onMounted } from "vue";
-import { eventCategories } from "../data/mockEvents";
 import { Notyf } from "notyf";
 import api from "../api.js";
 
@@ -22,6 +21,35 @@ const toDateTimeLocal = (value) => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
+// UI-only per-row seat assignment for a tier: one entry per row with its
+// own section and seat count, e.g. [{ section: "Orchestra", row: "A", count: 12 }]
+const deriveSeatRows = (ticket) => {
+  const groups = new Map();
+  (ticket.seats || []).forEach((seat) => {
+    const section = seat.seatSection || ticket.seatSection || "Main Hall";
+    const row = String(
+      seat.seatRow ||
+        ticket.seatRow ||
+        String(seat.code || "")
+          .split("-")
+          .slice(0, -1)
+          .join("-") ||
+        "A",
+    ).toUpperCase();
+    const key = `${section}||${row}`;
+    if (!groups.has(key)) groups.set(key, { section, row, count: 0 });
+    groups.get(key).count++;
+  });
+  if (groups.size > 0) return [...groups.values()];
+  return [
+    {
+      section: ticket.seatSection || "Section A",
+      row: String(ticket.seatRow || "A").toUpperCase(),
+      count: Math.max(1, Number(ticket.quantity) || 12),
+    },
+  ];
+};
+
 const toFormEvent = (event) => ({
   ...event,
   id: event.id || event._id,
@@ -29,6 +57,7 @@ const toFormEvent = (event) => ({
   tickets: (event.tickets || []).map((ticket) => ({
     ...ticket,
     perksInput: (ticket.ticketPerks || []).join(", "),
+    seatRows: deriveSeatRows(ticket),
   })),
 });
 
@@ -64,6 +93,7 @@ const getDefaultForm = () => ({
       seatSection: "Main Hall",
       seatRow: "A",
       quantity: 16,
+      seatRows: [{ section: "Main Hall", row: "A", count: 16 }],
       seats: Array.from({ length: 16 }, (_, i) =>
         buildSeat("Main Hall", "A", i + 1),
       ),
@@ -71,8 +101,8 @@ const getDefaultForm = () => ({
   ],
 });
 
-// Strip the UI-only fields (perksInput, tier-level seatSection/seatRow, ids and
-// timestamps) so the body matches what the API accepts.
+// Strip the UI-only fields (perksInput, seatRows, tier-level seatSection/seatRow,
+// ids and timestamps) so the body matches what the API accepts.
 const buildEventPayload = (form) => ({
   name: form.name,
   artist: form.artist,
@@ -106,7 +136,13 @@ const buildEventPayload = (form) => ({
   }),
 });
 
-const categories = ref(eventCategories);
+// Hardcoded: the mock data these categories came from was deleted in a08bd4e.
+const categories = ref([
+  "Live Concert",
+  "Classical & Gala",
+  "Jazz & Lounge",
+  "Nightlife & DJ",
+]);
 const events = ref([]);
 const isLoading = ref(false);
 const isSaving = ref(false);
@@ -266,10 +302,25 @@ const addTicketTier = () => {
     seatRow: rowName,
     price: 0,
     quantity: 12,
+    seatRows: [{ section: "Section " + rowName, row: rowName, count: 12 }],
     seats: Array.from({ length: 12 }, (_, i) =>
       buildSeat("Section " + rowName, rowName, i + 1),
     ),
   });
+};
+
+const addSeatRow = (ticket) => {
+  if (!ticket.seatRows?.length) ticket.seatRows = deriveSeatRows(ticket);
+  const last = ticket.seatRows[ticket.seatRows.length - 1];
+  ticket.seatRows.push({
+    section: last?.section || ticket.seatSection || "Main Hall",
+    row: String.fromCharCode(65 + ticket.seatRows.length),
+    count: Number(last?.count) || 12,
+  });
+};
+
+const removeSeatRow = (ticket, index) => {
+  if (ticket.seatRows?.length > 1) ticket.seatRows.splice(index, 1);
 };
 
 const removeTicketTier = (index) => {
@@ -277,49 +328,72 @@ const removeTicketTier = (index) => {
 };
 
 const generateSeatsForTier = (ticket) => {
-  const count = Math.max(1, Math.min(500, Number(ticket.quantity) || 1));
-  const row = (ticket.seatRow || "A").trim().toUpperCase();
-  const section = (ticket.seatSection || "Section " + row).trim();
-  ticket.seats = Array.from({ length: count }, (_, i) =>
-    buildSeat(section, row, i + 1),
+  // Merge duplicate section+row entries so seat codes stay unique per row
+  const merged = new Map();
+  (ticket.seatRows?.length ? ticket.seatRows : deriveSeatRows(ticket)).forEach(
+    (cfg) => {
+      const section = String(cfg.section || "").trim() || "Main Hall";
+      const row = String(cfg.row || "").trim().toUpperCase() || "A";
+      const count = Math.max(1, Math.min(500, Number(cfg.count) || 1));
+      const key = `${section}||${row}`;
+      const prev = merged.get(key);
+      merged.set(key, { section, row, count: (prev?.count || 0) + count });
+    },
   );
+
+  const rows = [...merged.values()];
+  const total = rows.reduce((sum, r) => sum + r.count, 0);
+  if (total > 500) {
+    notyf.error(
+      "A ticket tier can have at most 500 seats. Reduce the seats per row.",
+    );
+    return;
+  }
+
+  ticket.seatRows = rows;
+
+  // Regenerating renumbers each row from 1, but a seat that keeps its code
+  // (same section + row + number) keeps its current status
+  const existingStatus = new Map(
+    (ticket.seats || []).map((s) => [`${s.seatSection || ""}|${s.code}`, s.status]),
+  );
+  ticket.seats = rows.flatMap((r) =>
+    Array.from({ length: r.count }, (_, i) => {
+      const seat = buildSeat(r.section, r.row, i + 1);
+      seat.status =
+        existingStatus.get(`${r.section}|${seat.code}`) || "available";
+      return seat;
+    }),
+  );
+
   // Keep the declared quantity in step with the seats just generated
-  ticket.quantity = count;
+  ticket.quantity = total;
+  if (rows[0]) {
+    ticket.seatSection = rows[0].section;
+    ticket.seatRow = rows[0].row;
+  }
 };
 
-const cycleSeatStatus = async (seat) => {
-  const event = activeSeatMapEvent.value;
-  if (!event || isSaving.value) return;
+// Seat cycling lives on the edit form (the seat map modal is view-only), so
+// it targets the tickets in `form`, not the event shown in the seat map.
+// Local only: clicking a seat just changes the form state — nothing is sent
+// to the API until Save Changes submits the whole event (buildEventPayload
+// includes each seat's status), and Cancel discards the change.
+const cycleSeatStatus = (seat, ticket) => {
+  if (!seat) return;
 
-  // Seats are nested under a tier, so find the one that owns this seat
-  const ticket = (event.tickets || []).find((t) =>
-    (t.seats || []).some((s) => s.code === seat.code),
-  );
-
-  if (!ticket) {
+  const owner =
+    ticket ||
+    (form.value.tickets || []).find((t) =>
+      (t.seats || []).some((s) => s.code === seat.code),
+    );
+  if (!owner) {
     notyf.error("Could not find the ticket tier for this seat.");
     return;
   }
 
   const order = ["available", "hold", "sold", "blocked"];
-  const nextStatus = order[(order.indexOf(seat.status) + 1) % order.length];
-
-  isSaving.value = true;
-  try {
-    const response = await api.patch(
-      `/admin/events/${event.id}/tickets/${ticket.id}/seats/${encodeURIComponent(seat.code)}`,
-      { status: nextStatus },
-    );
-
-    seat.status = nextStatus;
-    notyf.success(response.data.message);
-  } catch (e) {
-    notyf.error(
-      e.response?.data?.message || "Failed to update the seat status.",
-    );
-  } finally {
-    isSaving.value = false;
-  }
+  seat.status = order[(order.indexOf(seat.status) + 1) % order.length];
 };
 
 const handleImageUpload = (e) => {
@@ -458,13 +532,14 @@ const getTotalSeatsCount = (tickets) =>
       @add-tier="addTicketTier"
       @remove-tier="removeTicketTier"
       @update-perks="updatePerks"
+      @add-seat-row="addSeatRow"
+      @remove-seat-row="removeSeatRow"
       @generate-seats="generateSeatsForTier"
       @cycle-seat="cycleSeatStatus" />
 
     <SeatMapModal
       :event="activeSeatMapEvent"
-      @close="activeSeatMapEvent = null"
-      @cycle-seat="cycleSeatStatus" />
+      @close="activeSeatMapEvent = null" />
 
     <DeleteConfirmModal
       :event="eventToDelete"
