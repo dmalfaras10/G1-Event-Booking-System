@@ -1,7 +1,7 @@
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
-import { eventsData } from "../data/eventsData.js";
+import api from "../api.js";
 import { useGlobalStore } from "../stores/global.js";
 
 const { user } = useGlobalStore();
@@ -10,17 +10,65 @@ const router = useRouter();
 const props = defineProps({
   events: {
     type: Array,
-    default: () => eventsData,
+    default: null,
   },
 });
 
+const rawEvents = ref([]);
+const isLoadingEvents = ref(false);
+const searchError = ref("");
 const searchQuery = ref("");
 const isSearchOpen = ref(false);
+const navRef = ref(null);
+
+const FALLBACK_IMAGE =
+  "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80";
+
+const mapEventForSearch = (ev) => ({
+  _id: ev._id,
+  eventName: ev.eventName || ev.name || "Untitled Event",
+  eventCategory: ev.eventCategory || ev.category || "Live Event",
+  artistName: ev.artistName || ev.artist || "TBA",
+  venueName: ev.venueName || "Venue TBA",
+  location: ev.location || ev.address || "Metro Manila",
+  eventImage: ev.eventImage || ev.image || FALLBACK_IMAGE,
+});
+
+const searchableEvents = computed(() => {
+  const source = Array.isArray(props.events) ? props.events : rawEvents.value;
+  return source.map(mapEventForSearch);
+});
+
+const fetchEventsForSearch = async () => {
+  if (Array.isArray(props.events) || user.value?.isAdmin) return;
+  isLoadingEvents.value = true;
+  searchError.value = "";
+  try {
+    const { data } = await api.get("/events");
+    rawEvents.value = Array.isArray(data?.events)
+      ? data.events
+      : Array.isArray(data)
+        ? data
+        : [];
+  } catch (err) {
+    searchError.value =
+      err.response?.data?.message || "Unable to load events for search.";
+  } finally {
+    isLoadingEvents.value = false;
+  }
+};
+
+const handleSearchFocus = () => {
+  isSearchOpen.value = true;
+  if (!searchableEvents.value.length && !isLoadingEvents.value) {
+    fetchEventsForSearch();
+  }
+};
 
 const filteredEvents = computed(() => {
   if (!searchQuery.value.trim()) return [];
   const query = searchQuery.value.toLowerCase().trim();
-  return props.events.filter(
+  return searchableEvents.value.filter(
     (event) =>
       event.eventName.toLowerCase().includes(query) ||
       event.eventCategory.toLowerCase().includes(query) ||
@@ -35,10 +83,25 @@ const handleSelectEvent = (event) => {
   isSearchOpen.value = false;
   router.push({ name: "EventDetails", params: { id: event._id } });
 };
+
+const handleClickOutside = (event) => {
+  if (navRef.value && !navRef.value.contains(event.target)) {
+    isSearchOpen.value = false;
+  }
+};
+
+onMounted(() => {
+  document.addEventListener("mousedown", handleClickOutside);
+  fetchEventsForSearch();
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener("mousedown", handleClickOutside);
+});
 </script>
 
 <template>
-  <nav class="navbar navbar-expand-lg navbar-dark navbar-main sticky-top">
+  <nav ref="navRef" class="navbar navbar-expand-lg navbar-dark navbar-main sticky-top">
     <div class="container d-flex justify-content-between align-items-center">
       <!-- Mobile/Tablet Layout Header Row: [Toggler] [Centered Brand] [Right User/Auth] -->
       <div
@@ -153,7 +216,7 @@ const handleSelectEvent = (event) => {
             <input
               type="search"
               v-model="searchQuery"
-              @focus="isSearchOpen = true"
+              @focus="handleSearchFocus"
               class="form-control navbar-search-input"
               placeholder="Search events, artists..."
               aria-label="Search events" />
@@ -163,8 +226,14 @@ const handleSelectEvent = (event) => {
           <div
             v-if="isSearchOpen && searchQuery.trim()"
             class="navbar-search-dropdown shadow-lg rounded-4 overflow-hidden">
+            <div v-if="isLoadingEvents" class="p-3 text-center text-muted small">
+              Loading events...
+            </div>
+            <div v-else-if="searchError" class="p-3 text-center text-danger small">
+              {{ searchError }}
+            </div>
             <div
-              v-if="filteredEvents.length > 0"
+              v-else-if="filteredEvents.length > 0"
               class="list-group list-group-flush">
               <button
                 v-for="event in filteredEvents"
@@ -204,7 +273,7 @@ const handleSelectEvent = (event) => {
             <input
               type="search"
               v-model="searchQuery"
-              @focus="isSearchOpen = true"
+              @focus="handleSearchFocus"
               class="form-control navbar-search-input w-100"
               placeholder="Search events, artists, venues..."
               aria-label="Search events" />
@@ -221,8 +290,14 @@ const handleSelectEvent = (event) => {
                 >{{ filteredEvents.length }} found</span
               >
             </div>
+            <div v-if="isLoadingEvents" class="p-4 text-center text-muted small">
+              Loading events...
+            </div>
+            <div v-else-if="searchError" class="p-4 text-center text-danger small">
+              {{ searchError }}
+            </div>
             <div
-              v-if="filteredEvents.length > 0"
+              v-else-if="filteredEvents.length > 0"
               class="list-group list-group-flush">
               <button
                 v-for="event in filteredEvents"

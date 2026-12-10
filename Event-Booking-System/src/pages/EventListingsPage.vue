@@ -2,12 +2,10 @@
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
 import api from "../api.js";
-import { announcementsData } from "../data/eventsData.js";
 
 const router = useRouter();
 
 // --- DATA & LOADING STATE ---
-const announcements = ref(announcementsData);
 const rawEvents = ref([]);
 const isLoading = ref(true);
 const loadError = ref("");
@@ -399,51 +397,7 @@ const goToEventDetails = (eventId) => {
 
 <template>
   <main class="py-4 py-md-5 listings-page">
-    <!-- 1. ANNOUNCEMENTS & PROMOTIONS BANNER -->
-    <section class="mb-4">
-      <div class="promo-ticker-bar rounded-4 p-3 p-md-4 d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
-        <div class="d-flex align-items-start align-items-md-center gap-3">
-          <div class="promo-icon-box rounded-3 d-flex align-items-center justify-content-center flex-shrink-0">
-            <i :class="['bi', announcements[activeAnnouncementIndex].icon, 'fs-4']"></i>
-          </div>
-          <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-              <span class="hero-badge py-1 px-2">
-                {{ announcements[activeAnnouncementIndex].type }}
-              </span>
-              <span class="small text-secondary-light">
-                {{ activeAnnouncementIndex + 1 }} / {{ announcements.length }}
-              </span>
-            </div>
-            <h6 class="fw-bold mb-1 text-white">
-              {{ announcements[activeAnnouncementIndex].title }}
-            </h6>
-            <p class="small mb-0 text-secondary-light">
-              {{ announcements[activeAnnouncementIndex].message }}
-            </p>
-          </div>
-        </div>
-
-        <div class="d-flex align-items-center justify-content-end gap-2 flex-shrink-0">
-          <button
-            type="button"
-            class="btn btn-slider-ctrl btn-sm"
-            @click="cycleAnnouncement(-1)"
-            aria-label="Previous announcement">
-            <i class="bi bi-chevron-left"></i>
-          </button>
-          <button
-            type="button"
-            class="btn btn-slider-ctrl btn-sm"
-            @click="cycleAnnouncement(1)"
-            aria-label="Next announcement">
-            <i class="bi bi-chevron-right"></i>
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. PAGE HEADER & SEARCH BAR -->
+    <!-- 1. PAGE HEADER & SEARCH BAR -->
     <section class="mb-4">
       <div class="row align-items-end g-3">
         <div class="col-lg-6">
@@ -478,7 +432,7 @@ const goToEventDetails = (eventId) => {
       </div>
     </section>
 
-    <!-- 3. CATEGORY PILLS, DATE RANGE PICKER & FILTERS -->
+    <!-- 2. CATEGORY PILLS, DATE RANGE PICKER & FILTERS -->
     <section class="filter-panel rounded-4 p-3 p-md-4 mb-4">
       <div class="d-flex flex-column flex-xl-row align-items-xl-center justify-content-between gap-3 pb-3 border-bottom border-secondary border-opacity-25">
         <div class="d-flex flex-wrap gap-2">
@@ -685,7 +639,7 @@ const goToEventDetails = (eventId) => {
         </button>
       </div>
 
-      <!-- 4A. CARD GRID VIEW -->
+      <!-- 3A. CARD GRID VIEW -->
       <section v-if="viewMode === 'grid' && filteredEvents.length > 0" class="mb-5">
         <div class="row g-4">
           <div v-for="event in filteredEvents" :key="event._id" class="col-md-6 col-lg-4">
@@ -801,7 +755,7 @@ const goToEventDetails = (eventId) => {
         </div>
       </section>
 
-      <!-- 4B. AGENDA LIST VIEW -->
+      <!-- 3B. AGENDA LIST VIEW -->
       <section v-else-if="viewMode === 'agenda' && filteredEvents.length > 0" class="mb-5">
         <div class="d-flex flex-column gap-3">
           <div
