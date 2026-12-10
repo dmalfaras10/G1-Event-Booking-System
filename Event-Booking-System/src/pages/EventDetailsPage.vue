@@ -36,6 +36,9 @@
         <div class="badge-row">
           <span class="badge badge-magenta">{{ event.category }}</span>
           <span class="badge badge-dark">{{ event.status }}</span>
+          <span v-if="isBookableEvent && allSoldOut" class="badge badge-sold-out">
+            Sold Out
+          </span>
         </div>
         <div class="banner-strip">
           <div class="strip-left">
@@ -111,9 +114,9 @@
       <div class="booking-card">
         <div class="allocation">
           <span class="alloc-badge">Patron Allocation</span>
-          <span class="alloc-badge alloc-active">
-            {{ isBookableEvent ? "Live Booking Open" : event.status }}
-          </span>
+            <span :class="['alloc-badge', allocationBadgeClass]">
+              {{ allocationBadgeText }}
+            </span>
         </div>
 
         <div class="price-range">
@@ -420,6 +423,18 @@ const canCheckout = computed(
     qty.value > 0 &&
     selectedTier.value.capacity > 0
 );
+
+const allocationBadgeText = computed(() => {
+  if (!isBookableEvent.value) return event.value?.status || "Closed";
+  if (allSoldOut.value) return "Sold Out";
+  return "Live Booking Open";
+});
+
+const allocationBadgeClass = computed(() => {
+  if (!isBookableEvent.value) return "alloc-closed";
+  if (allSoldOut.value) return "alloc-sold-out";
+  return "alloc-active";
+});
 
 const MAX_SEATS_PER_ORDER = 6;
 const maxQty = computed(() =>

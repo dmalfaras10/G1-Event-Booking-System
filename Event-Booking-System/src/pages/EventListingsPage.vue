@@ -110,7 +110,11 @@ const mapEventForUI = (ev) => {
   };
 };
 
-const events = computed(() => rawEvents.value.map(mapEventForUI));
+const events = computed(() =>
+  rawEvents.value
+    .filter((ev) => String(ev.status || "").toLowerCase() === "upcoming")
+    .map(mapEventForUI)
+);
 
 const priceCeiling = computed(() => {
   const prices = events.value.map((e) => e.startingPrice);
