@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL || "https://g1-event-booking-system.onrender.com",
+    baseURL: "https://g1-event-booking-system.onrender.com",
 });
 
 api.interceptors.request.use((config) => {

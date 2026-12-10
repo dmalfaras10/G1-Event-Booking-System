@@ -599,8 +599,8 @@ const statusBadgeClass = (status) => {
 }
 
 .ticket-badge-cancelled {
-  background-color: rgba(239, 68, 68, 0.2);
-  border: 1px solid rgba(239, 68, 68, 0.45);
+  background-color: rgba(133, 13, 13, 0.75);
+  border: 1px solid rgba(133, 13, 13, 0.45);
   color: #f87171;
 }
 
@@ -611,13 +611,13 @@ const statusBadgeClass = (status) => {
 }
 
 .btn-cancel-outline {
-  background-color: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.35);
+  background-color: rgba(133, 13, 13, 0.1);
+  border: 1px solid rgba(133, 13, 13, 0.35);
   color: #f87171;
 }
 
 .btn-cancel-outline:hover:not(:disabled) {
-  background-color: #ef4444;
+  background-color: #850d0d;
   color: #ffffff;
 }
 
