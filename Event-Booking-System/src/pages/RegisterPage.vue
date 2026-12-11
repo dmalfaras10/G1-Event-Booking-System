@@ -18,12 +18,16 @@ const firstName = ref("");
 const lastName = ref("");
 const mobile = ref("");
 const agreeTerms = ref(false);
+const passwordMismatch = ref(false);
 const isEnabled = ref(false);
 const isLoading = ref(false);
 
 watch(
   [email, password, confirmPass, firstName, lastName, mobile, agreeTerms],
   (currentValue) => {
+    passwordMismatch.value =
+      currentValue[2] !== "" && currentValue[1] !== currentValue[2];
+
     if (
       currentValue.slice(0, 6).every((input) => input !== "") &&
       currentValue[1] === currentValue[2] &&
@@ -60,6 +64,7 @@ async function handleSubmit(event) {
       lastName.value = "";
       mobile.value = "";
       agreeTerms.value = false;
+      passwordMismatch.value = false;
       router.push({ path: "/login" });
     }
   } catch (e) {
@@ -203,21 +208,26 @@ onBeforeMount(() => {
               class="form-label fw-semibold small register-form-label">
               Confirm Password
             </label>
-            <div class="input-group input-group-lg">
+            <div class="input-group input-group-lg has-validation">
               <input
                 id="confirmPass"
                 v-model="confirmPass"
                 :type="showConfirmPassword ? 'text' : 'password'"
                 class="form-control register-custom-input border-end-0"
+                :class="{ 'is-invalid': passwordMismatch }"
                 placeholder="Re-enter password"
                 autocomplete="new-password"
                 required />
               <button
                 type="button"
                 class="btn register-custom-toggle-btn border-start-0 px-3"
+                :class="{ 'is-invalid-toggle': passwordMismatch }"
                 @click="showConfirmPassword = !showConfirmPassword">
                 {{ showConfirmPassword ? "Hide" : "Show" }}
               </button>
+              <div v-if="passwordMismatch" class="invalid-feedback">
+                Passwords do not match.
+              </div>
             </div>
           </div>
           <!-- Terms Checkbox -->
@@ -263,7 +273,8 @@ onBeforeMount(() => {
           <p class="text-center register-text-muted small mb-0 mt-1">
             Already have an account?
             <router-link to="/login" class="register-gold-link fw-semibold ms-1"
-              >Sign in</router-link>
+              >Sign in</router-link
+            >
           </p>
         </form>
       </div>
@@ -376,10 +387,14 @@ onBeforeMount(() => {
     color-mix(in srgb, var(--gold-accent) 22%, transparent);
 }
 
-.input-group:focus-within .register-custom-input,
-.input-group:focus-within .register-custom-toggle-btn {
+.input-group:focus-within .register-custom-input:not(.is-invalid),
+.input-group:focus-within .register-custom-toggle-btn:not(.is-invalid-toggle) {
   border-color: var(--gold-accent);
   background-color: var(--bg-surface-hover);
+}
+
+.register-custom-toggle-btn.is-invalid-toggle {
+  border-color: var(--bs-form-invalid-border-color, #dc3545);
 }
 
 .register-custom-checkbox {
