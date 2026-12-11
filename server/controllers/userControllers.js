@@ -138,12 +138,21 @@ module.exports.updateProfile = (req, res) => {
     });
   }
 
+  const trimmedMobile = String(mobileNo).trim();
+
+  if (trimmedMobile.length < 11) {
+    return res.status(400).send({
+      success: false,
+      message: "Mobile number must be at least 11 characters.",
+    });
+  }
+
   return User.findByIdAndUpdate(
     req.user.id,
     {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
-      mobileNo: mobileNo.trim(),
+      mobileNo: trimmedMobile,
     },
     { returnDocument: "after", runValidators: true },
   )
