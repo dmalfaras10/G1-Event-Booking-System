@@ -14,7 +14,9 @@
 
         <!-- STEP 1: PAYMENT -->
         <div v-if="step === 'payment'" class="modal-body">
-          <span class="modal-kicker mb-2"> <i class="bi bi-shield-lock"></i> VIP Membership Checkout </span>
+          <span class="modal-kicker mb-2">
+            <i class="bi bi-shield-lock"></i> VIP Membership Checkout
+          </span>
           <h2 class="modal-title">Activate {{ plan.subscriptionType }} Tier</h2>
           <p class="modal-sub">30-day membership pass — confirm your payment details to activate immediately.</p>
 
@@ -33,49 +35,110 @@
             </div>
           </div>
 
-          <form @submit.prevent="submitSubscription">
+          <form novalidate @submit.prevent="submitSubscription">
+            <!-- Cardholder Name -->
             <div class="field">
               <label for="sub-cardholder">Cardholder Name</label>
-              <input id="sub-cardholder" v-model="pay.cardholder" type="text" placeholder="Name on card" required />
+              <input
+                id="sub-cardholder"
+                v-model="pay.cardholder"
+                type="text"
+                autocomplete="cc-name"
+                maxlength="60"
+                placeholder="e.g., Juan Dela Cruz"
+                :class="{ 'input-invalid': fieldErrors.cardholder }"
+                @input="clearFieldError('cardholder')"
+                @blur="validateField('cardholder')"
+              />
+              <span v-if="fieldErrors.cardholder" class="field-error">
+                <i class="bi bi-exclamation-circle"></i> {{ fieldErrors.cardholder }}
+              </span>
             </div>
+
+            <!-- Card Number -->
             <div class="field">
-              <label for="sub-number">Card Number</label>
+              <div class="field-label-row">
+                <label for="sub-number">Card Number</label>
+                <span v-if="cardBrand" class="card-brand-pill">{{ cardBrand }}</span>
+              </div>
               <input
                 id="sub-number"
-                v-model="pay.number"
+                :value="pay.number"
                 type="text"
-                placeholder="1234 5678 9012 3456"
+                autocomplete="cc-number"
                 inputmode="numeric"
-                required
+                :maxlength="cardBrand === 'Amex' ? 17 : 19"
+                placeholder="4242 4242 4242 4242"
+                :class="{ 'input-invalid': fieldErrors.number }"
+                @input="onCardNumberInput"
+                @blur="validateField('number')"
               />
+              <span v-if="fieldErrors.number" class="field-error">
+                <i class="bi bi-exclamation-circle"></i> {{ fieldErrors.number }}
+              </span>
             </div>
+
+            <!-- Expiry & CVC -->
             <div class="field-row">
               <div class="field">
                 <label for="sub-expiry">Expiry</label>
-                <input id="sub-expiry" v-model="pay.expiry" type="text" placeholder="MM/YY" required />
+                <input
+                  id="sub-expiry"
+                  :value="pay.expiry"
+                  type="text"
+                  autocomplete="cc-exp"
+                  inputmode="numeric"
+                  maxlength="5"
+                  placeholder="MM/YY"
+                  :class="{ 'input-invalid': fieldErrors.expiry }"
+                  @input="onExpiryInput"
+                  @blur="validateField('expiry')"
+                />
+                <span v-if="fieldErrors.expiry" class="field-error">
+                  <i class="bi bi-exclamation-circle"></i> {{ fieldErrors.expiry }}
+                </span>
               </div>
+
               <div class="field">
                 <label for="sub-cvc">CVC</label>
                 <input
                   id="sub-cvc"
-                  v-model="pay.cvc"
+                  :value="pay.cvc"
                   type="text"
-                  placeholder="123"
-                  maxlength="4"
+                  autocomplete="cc-csc"
                   inputmode="numeric"
-                  required
+                  :maxlength="expectedCvcLength"
+                  :placeholder="expectedCvcLength === 4 ? '1234' : '123'"
+                  :class="{ 'input-invalid': fieldErrors.cvc }"
+                  @input="onCvcInput"
+                  @blur="validateField('cvc')"
                 />
+                <span v-if="fieldErrors.cvc" class="field-error">
+                  <i class="bi bi-exclamation-circle"></i> {{ fieldErrors.cvc }}
+                </span>
               </div>
             </div>
 
-            <label class="check-row">
-              <input v-model="pay.terms" type="checkbox" required />
-              <span>
-                I agree to the <router-link to="/about">Membership Terms</router-link> and 30-day pass conditions.
+            <!-- Membership Terms Agreement -->
+            <div class="terms-wrap">
+              <label class="check-row">
+                <input
+                  v-model="pay.terms"
+                  type="checkbox"
+                  @change="clearFieldError('terms')"
+                />
+                <span>
+                  I agree to the <router-link to="/about">Membership Terms</router-link> and 30-day pass conditions.
+                </span>
+              </label>
+              <span v-if="fieldErrors.terms" class="field-error">
+                <i class="bi bi-exclamation-circle"></i> {{ fieldErrors.terms }}
               </span>
-            </label>
+            </div>
 
-            <div v-if="payError" class="pay-error"><i class="bi bi-exclamation-triangle-fill"></i> {{ payError }}</div>
+            <div v-if="payError" class="pay-error">
+              <i class="bi bi-exclamation-triangle-fill"></i> {{ payError }}
+            </div>
 
             <div class="d-flex gap-2">
               <button type="button" class="btn-ghost" :disabled="submitting" @click="handleClose">Cancel</button>
@@ -126,7 +189,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from "vue";
+import { ref, reactive, computed, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import { Notyf } from "notyf";
 import api from "../api.js";
@@ -155,6 +218,179 @@ const pay = ref({
   terms: false,
 });
 
+const fieldErrors = reactive({
+  cardholder: "",
+  number: "",
+  expiry: "",
+  cvc: "",
+  terms: "",
+});
+
+// --- CARD BRAND DETECTION ---
+const rawCardDigits = computed(() => pay.value.number.replace(/\D/g, ""));
+
+const cardBrand = computed(() => {
+  const digits = rawCardDigits.value;
+  if (!digits) return "";
+  if (/^4/.test(digits)) return "Visa";
+  if (/^(5[1-5]|2(2[2-9]|[3-6]\d|7[01]|720))/.test(digits)) return "Mastercard";
+  if (/^3[47]/.test(digits)) return "Amex";
+  if (/^35/.test(digits)) return "JCB";
+  return "";
+});
+
+const expectedCardLength = computed(() => (cardBrand.value === "Amex" ? 15 : 16));
+const expectedCvcLength = computed(() => (cardBrand.value === "Amex" ? 4 : 3));
+
+// --- INPUT FORMATTERS ---
+function onCardNumberInput(e) {
+  let digits = e.target.value.replace(/\D/g, "");
+  const isAmex = /^3[47]/.test(digits);
+  digits = digits.slice(0, isAmex ? 15 : 16);
+
+  if (isAmex) {
+    pay.value.number = [digits.slice(0, 4), digits.slice(4, 10), digits.slice(10, 15)]
+      .filter(Boolean)
+      .join(" ");
+  } else {
+    pay.value.number = digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+    if (pay.value.cvc.length > 3) {
+      pay.value.cvc = pay.value.cvc.slice(0, 3);
+    }
+  }
+
+  e.target.value = pay.value.number;
+  clearFieldError("number");
+}
+
+function onExpiryInput(e) {
+  let digits = e.target.value.replace(/\D/g, "").slice(0, 4);
+
+  // Auto-prepend leading 0 if user enters 2–9 as the first digit (e.g., "5" -> "05")
+  if (digits.length === 1 && Number(digits) > 1) {
+    digits = "0" + digits;
+  }
+
+  pay.value.expiry = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+  e.target.value = pay.value.expiry;
+  clearFieldError("expiry");
+}
+
+function onCvcInput(e) {
+  const digits = e.target.value.replace(/\D/g, "").slice(0, expectedCvcLength.value);
+  pay.value.cvc = digits;
+  e.target.value = digits;
+  clearFieldError("cvc");
+}
+
+// --- LUHN & FIELD VALIDATION ---
+function passesLuhn(digits) {
+  let sum = 0;
+  let shouldDouble = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let digit = Number(digits[i]);
+    if (shouldDouble) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+    shouldDouble = !shouldDouble;
+  }
+  return sum % 10 === 0;
+}
+
+function clearFieldError(field) {
+  fieldErrors[field] = "";
+  payError.value = "";
+}
+
+function validateField(field) {
+  if (field === "cardholder") {
+    const name = pay.value.cardholder.trim();
+    if (!name) {
+      fieldErrors.cardholder = "Cardholder name is required.";
+    } else if (name.length < 2) {
+      fieldErrors.cardholder = "Enter at least 2 characters.";
+    } else if (!/^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ\s'.-]*$/.test(name)) {
+      fieldErrors.cardholder = "Use letters, spaces, hyphens, or apostrophes only.";
+    } else {
+      fieldErrors.cardholder = "";
+    }
+    return !fieldErrors.cardholder;
+  }
+
+  if (field === "number") {
+    const digits = rawCardDigits.value;
+    if (!digits) {
+      fieldErrors.number = "Card number is required.";
+    } else if (digits.length !== expectedCardLength.value) {
+      fieldErrors.number = `Card number must be ${expectedCardLength.value} digits.`;
+    } else if (!passesLuhn(digits)) {
+      fieldErrors.number = "Invalid card number. Please check the digits.";
+    } else {
+      fieldErrors.number = "";
+    }
+    return !fieldErrors.number;
+  }
+
+  if (field === "expiry") {
+    const val = pay.value.expiry.trim();
+    const match = val.match(/^(0[1-9]|1[0-2])\/(\d{2})$/);
+    if (!val) {
+      fieldErrors.expiry = "Expiry date is required.";
+    } else if (!match) {
+      fieldErrors.expiry = "Use MM/YY format (e.g., 08/29).";
+    } else {
+      const expMonth = Number(match[1]);
+      const expYear = 2000 + Number(match[2]);
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      const currentMonth = now.getMonth() + 1;
+
+      if (expYear < currentYear || (expYear === currentYear && expMonth < currentMonth)) {
+        fieldErrors.expiry = "This card has expired.";
+      } else if (expYear > currentYear + 20) {
+        fieldErrors.expiry = "Enter a valid expiration year.";
+      } else {
+        fieldErrors.expiry = "";
+      }
+    }
+    return !fieldErrors.expiry;
+  }
+
+  if (field === "cvc") {
+    const cvc = pay.value.cvc.trim();
+    if (!cvc) {
+      fieldErrors.cvc = "CVC is required.";
+    } else if (!new RegExp(`^\\d{${expectedCvcLength.value}}$`).test(cvc)) {
+      fieldErrors.cvc = `Enter a ${expectedCvcLength.value}-digit security code.`;
+    } else {
+      fieldErrors.cvc = "";
+    }
+    return !fieldErrors.cvc;
+  }
+
+  if (field === "terms") {
+    fieldErrors.terms = pay.value.terms
+      ? ""
+      : "Please accept the membership terms to continue.";
+    return !fieldErrors.terms;
+  }
+
+  return true;
+}
+
+function validateAllFields() {
+  const checks = [
+    validateField("cardholder"),
+    validateField("number"),
+    validateField("expiry"),
+    validateField("cvc"),
+    validateField("terms"),
+  ];
+  return checks.every(Boolean);
+}
+
 const money = (v) => "₱" + Number(v || 0).toLocaleString("en-PH");
 
 const formattedEndDate = computed(() => {
@@ -168,13 +404,14 @@ const formattedEndDate = computed(() => {
 });
 
 async function submitSubscription() {
-  if (!pay.value.terms) {
-    payError.value = "Please accept the membership terms to continue.";
+  payError.value = "";
+
+  if (!validateAllFields()) {
+    payError.value = "Please correct the highlighted payment details before continuing.";
     return;
   }
 
   submitting.value = true;
-  payError.value = "";
 
   try {
     const { data } = await api.post("/membership/subscriptions", {
@@ -350,6 +587,29 @@ onUnmounted(() => {
   margin-bottom: 0.85rem;
 }
 
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.32rem;
+}
+
+.field-label-row label {
+  margin-bottom: 0;
+}
+
+.card-brand-pill {
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--gold-accent);
+  background: rgba(243, 198, 79, 0.14);
+  border: 1px solid rgba(243, 198, 79, 0.35);
+  border-radius: 4px;
+  padding: 0.1rem 0.45rem;
+}
+
 .field label {
   display: block;
   font-size: 0.66rem;
@@ -368,6 +628,7 @@ onUnmounted(() => {
   color: var(--text-main);
   font-size: 0.88rem;
   padding: 0.62rem 0.75rem;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .field input:focus {
@@ -376,10 +637,28 @@ onUnmounted(() => {
   box-shadow: 0 0 0 3px rgba(243, 198, 79, 0.16);
 }
 
+.field input.input-invalid {
+  border-color: #f87171;
+  box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.18);
+}
+
+.field-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+  font-size: 0.72rem;
+  color: #fca5a5;
+}
+
 .field-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
+}
+
+.terms-wrap {
+  margin: 0.4rem 0 1rem;
 }
 
 .check-row {
@@ -388,7 +667,6 @@ onUnmounted(() => {
   gap: 0.5rem;
   font-size: 0.78rem;
   color: var(--text-muted);
-  margin: 0.4rem 0 1rem;
   cursor: pointer;
 }
 
