@@ -137,7 +137,7 @@ onBeforeMount(() => {
               v-model.trim="mobile"
               type="tel"
               class="form-control form-control-lg register-custom-input"
-              placeholder="+63 912 345 6789"
+              placeholder="09123456789"
               autocomplete="tel"
               required
             />
