@@ -5,7 +5,7 @@ import { Notyf } from "notyf";
 import api from "../api.js";
 
 const router = useRouter();
-const notyf = new Notyf({ duration: 3500, position: { x: "right", y: "top" } });
+const notyf = new Notyf({ duration: 3500, position: { x: "bottom", y: "right" } });
 
 const rawBookings = ref([]);
 const isLoading = ref(true);
