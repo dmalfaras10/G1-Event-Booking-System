@@ -27,10 +27,10 @@ db.once("open", () => console.log("We're connected to the cloud database!"));
 
 // Enable Cross-Origin Resource Sharing for frontend requests
 app.use(cors());
-// Parse incoming JSON request bodies into req.body
-app.use(express.json());
+// Parse incoming JSON request bodies into req.body.
+app.use(express.json({ limit: "10mb" }));
 // Parse URL-encoded form payloads (e.g., HTML forms) into req.body
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
 app.use("/users", userRoutes);
 app.use("/membership", subscriptionRoutes);

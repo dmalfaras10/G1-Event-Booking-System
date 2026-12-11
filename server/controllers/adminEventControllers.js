@@ -78,6 +78,52 @@ const WRITABLE_EVENT_FIELDS = [
 // `__proto__` / `constructor` keys out of the subdocument.
 const WRITABLE_TICKET_FIELDS = ["ticketType", "ticketDescription", "ticketPerks", "price", "quantity", "seats"];
 
+// Max decoded image size allowed in the `image` data URL (base64). Stored inline
+// in the MongoDB document.
+const MAX_IMAGE_DECODED_BYTES = 5 * 1024 * 1024; // 5 MB
+
+// Estimate the decoded byte size of a base64 data URL image string.
+// Returns 0 for plain URLs (http/https), empty values, or non-data-URL strings.
+const estimateImageSizeFromDataUrl = (imageString) => {
+  if (typeof imageString !== "string" || imageString.length === 0) {
+    return 0;
+  }
+
+  if (imageString.startsWith("http://") || imageString.startsWith("https://")) {
+    return 0;
+  }
+
+  const dataUrlMatch = imageString.match(/^data:([^;]+);base64,(.*)$/);
+
+  if (!dataUrlMatch) {
+    return 0;
+  }
+
+  const base64Payload = dataUrlMatch[2];
+  // Approximate decoded size: base64 is 4 chars per 3 bytes, minus padding.
+  let size = (base64Payload.length * 3) / 4;
+
+  if (base64Payload.endsWith("==")) {
+    size -= 2;
+  } else if (base64Payload.endsWith("=")) {
+    size -= 1;
+  }
+
+  return Math.floor(size);
+};
+
+// Validate that an image data URL is not too large to store inline.
+// Returns an error message string, or null if acceptable.
+const validateImageSize = (imageString) => {
+  const size = estimateImageSizeFromDataUrl(imageString);
+
+  if (size > MAX_IMAGE_DECODED_BYTES) {
+    return "Image is too large. Please compress it to under 5 MB before uploading.";
+  }
+
+  return null;
+};
+
 // Pick the writable subset out of a request body.
 const pickEventFields = (body) => {
   const picked = {};
@@ -186,6 +232,12 @@ module.exports.createEvent = (req, res) => {
     });
   }
 
+  const imageError = validateImageSize(payload.image);
+
+  if (imageError) {
+    return res.status(400).send({ success: false, message: imageError });
+  }
+
   const event = new Event({
     ...pickEventFields(payload),
     createdBy: req.user ? req.user.id : undefined,
@@ -216,6 +268,12 @@ module.exports.updateEvent = (req, res) => {
   }
 
   const payload = bodyOf(req);
+
+  const imageError = validateImageSize(payload.image);
+
+  if (imageError) {
+    return res.status(400).send({ success: false, message: imageError });
+  }
 
   return Event.findById(req.params.id)
     .then((event) => {

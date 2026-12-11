@@ -373,14 +373,78 @@ const cycleSeatStatus = (seat, ticket) => {
   seat.status = order[(order.indexOf(seat.status) + 1) % order.length];
 };
 
-const handleImageUpload = (e) => {
-  const file = e.target.files[0];
-  if (file) {
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      form.value.image = event.target.result;
+// Compress an image file to a base64 data URL before it is stored in the
+// event document (which has a 16 MB MongoDB limit). Returns a Promise.
+const compressImageToDataUrl = (file, { maxWidth = 1200, maxHeight = 900, quality = 0.8, mimeType = "image/jpeg" } = {}) => {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      let width = img.naturalWidth;
+      let height = img.naturalHeight;
+
+      // Scale down to fit within maxWidth / maxHeight while preserving aspect ratio
+      if (width > maxWidth || height > maxHeight) {
+        const ratio = Math.min(maxWidth / width, maxHeight / height);
+        width = Math.floor(width * ratio);
+        height = Math.floor(height * ratio);
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error("Could not create canvas context."));
+        return;
+      }
+
+      ctx.drawImage(img, 0, 0, width, height);
+
+      try {
+        const dataUrl = canvas.toDataURL(mimeType, quality);
+        if (!dataUrl || dataUrl.length === 0) {
+          throw new Error("Canvas produced an empty data URL.");
+        }
+        resolve(dataUrl);
+      } catch (err) {
+        reject(err);
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
     };
-    reader.readAsDataURL(file);
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("Failed to load image file."));
+    };
+
+    img.src = objectUrl;
+  });
+};
+
+const handleImageUpload = async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  try {
+    form.value.image = await compressImageToDataUrl(file);
+  } catch (err) {
+    // Fallback: try the raw FileReader if compression fails
+    try {
+      form.value.image = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (event) => resolve(event.target.result);
+        reader.onerror = () => reject(new Error("FileReader failed."));
+        reader.readAsDataURL(file);
+      });
+    } catch (fallbackErr) {
+      notyf.error("Failed to process the image. Please try a different file.");
+      form.value.image = "";
+    }
   }
 };
 
