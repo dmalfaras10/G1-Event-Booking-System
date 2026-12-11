@@ -281,7 +281,7 @@ const props = defineProps({
 const route = useRoute();
 const router = useRouter();
 const { user } = useGlobalStore();
-const notyf = new Notyf({ duration: 3500, position: { x: "bottom", y: "right" } });
+const notyf = new Notyf({ duration: 3500, position: { x: "right", y: "top" } });
 
 const fallbackImage = "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80";
 
