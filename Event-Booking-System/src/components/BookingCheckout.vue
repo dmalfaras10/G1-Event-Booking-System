@@ -320,7 +320,7 @@ const emit = defineEmits(["cancel-hold", "confirmed", "reset"]);
 
 const router = useRouter();
 const { user } = useGlobalStore();
-const notyf = new Notyf({ duration: 3500, position: { x: "right", y: "top" } });
+const notyf = new Notyf({ duration: 3500, position: { x: "bottom", y: "right" } });
 
 const step = ref("payment");
 const payProcessing = ref(false);
