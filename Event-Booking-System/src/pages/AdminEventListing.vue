@@ -94,9 +94,7 @@ const getDefaultForm = () => ({
       seatRow: "A",
       quantity: 16,
       seatRows: [{ section: "Main Hall", row: "A", count: 16 }],
-      seats: Array.from({ length: 16 }, (_, i) =>
-        buildSeat("Main Hall", "A", i + 1),
-      ),
+      seats: Array.from({ length: 16 }, (_, i) => buildSeat("Main Hall", "A", i + 1)),
     },
   ],
 });
@@ -137,12 +135,7 @@ const buildEventPayload = (form) => ({
 });
 
 // Hardcoded: the mock data these categories came from was deleted in a08bd4e.
-const categories = ref([
-  "Live Concert",
-  "Classical & Gala",
-  "Jazz & Lounge",
-  "Nightlife & DJ",
-]);
+const categories = ref(["Live Concert", "Classical & Gala", "Jazz & Lounge", "Nightlife & DJ"]);
 const events = ref([]);
 const isLoading = ref(false);
 const isSaving = ref(false);
@@ -204,16 +197,12 @@ const filteredEvents = computed(() => {
       matchesQuery(event.artistDescription) ||
       matchesQuery(event.venueName) ||
       matchesQuery(event.address);
-    const matchesCategory = selectedCategory.value
-      ? event.category === selectedCategory.value
-      : true;
+    const matchesCategory = selectedCategory.value ? event.category === selectedCategory.value : true;
     return matchesSearch && matchesCategory;
   });
 });
 
-const totalPages = computed(
-  () => Math.ceil(filteredEvents.value.length / itemsPerPage) || 1,
-);
+const totalPages = computed(() => Math.ceil(filteredEvents.value.length / itemsPerPage) || 1);
 
 const paginatedEvents = computed(() => {
   const start = (currentPage.value - 1) * itemsPerPage;
@@ -274,9 +263,7 @@ const deleteEvent = async () => {
   try {
     const response = await api.delete(`/admin/events/${eventToDelete.value.id}`);
 
-    events.value = events.value.filter(
-      (e) => e.id !== eventToDelete.value.id,
-    );
+    events.value = events.value.filter((e) => e.id !== eventToDelete.value.id);
     eventToDelete.value = null;
 
     if (currentPage.value > totalPages.value) {
@@ -303,9 +290,7 @@ const addTicketTier = () => {
     price: 0,
     quantity: 12,
     seatRows: [{ section: "Section " + rowName, row: rowName, count: 12 }],
-    seats: Array.from({ length: 12 }, (_, i) =>
-      buildSeat("Section " + rowName, rowName, i + 1),
-    ),
+    seats: Array.from({ length: 12 }, (_, i) => buildSeat("Section " + rowName, rowName, i + 1)),
   });
 };
 
@@ -330,23 +315,22 @@ const removeTicketTier = (index) => {
 const generateSeatsForTier = (ticket) => {
   // Merge duplicate section+row entries so seat codes stay unique per row
   const merged = new Map();
-  (ticket.seatRows?.length ? ticket.seatRows : deriveSeatRows(ticket)).forEach(
-    (cfg) => {
-      const section = String(cfg.section || "").trim() || "Main Hall";
-      const row = String(cfg.row || "").trim().toUpperCase() || "A";
-      const count = Math.max(1, Math.min(500, Number(cfg.count) || 1));
-      const key = `${section}||${row}`;
-      const prev = merged.get(key);
-      merged.set(key, { section, row, count: (prev?.count || 0) + count });
-    },
-  );
+  (ticket.seatRows?.length ? ticket.seatRows : deriveSeatRows(ticket)).forEach((cfg) => {
+    const section = String(cfg.section || "").trim() || "Main Hall";
+    const row =
+      String(cfg.row || "")
+        .trim()
+        .toUpperCase() || "A";
+    const count = Math.max(1, Math.min(500, Number(cfg.count) || 1));
+    const key = `${section}||${row}`;
+    const prev = merged.get(key);
+    merged.set(key, { section, row, count: (prev?.count || 0) + count });
+  });
 
   const rows = [...merged.values()];
   const total = rows.reduce((sum, r) => sum + r.count, 0);
   if (total > 500) {
-    notyf.error(
-      "A ticket tier can have at most 500 seats. Reduce the seats per row.",
-    );
+    notyf.error("A ticket tier can have at most 500 seats. Reduce the seats per row.");
     return;
   }
 
@@ -354,14 +338,11 @@ const generateSeatsForTier = (ticket) => {
 
   // Regenerating renumbers each row from 1, but a seat that keeps its code
   // (same section + row + number) keeps its current status
-  const existingStatus = new Map(
-    (ticket.seats || []).map((s) => [`${s.seatSection || ""}|${s.code}`, s.status]),
-  );
+  const existingStatus = new Map((ticket.seats || []).map((s) => [`${s.seatSection || ""}|${s.code}`, s.status]));
   ticket.seats = rows.flatMap((r) =>
     Array.from({ length: r.count }, (_, i) => {
       const seat = buildSeat(r.section, r.row, i + 1);
-      seat.status =
-        existingStatus.get(`${r.section}|${seat.code}`) || "available";
+      seat.status = existingStatus.get(`${r.section}|${seat.code}`) || "available";
       return seat;
     }),
   );
@@ -382,11 +363,7 @@ const generateSeatsForTier = (ticket) => {
 const cycleSeatStatus = (seat, ticket) => {
   if (!seat) return;
 
-  const owner =
-    ticket ||
-    (form.value.tickets || []).find((t) =>
-      (t.seats || []).some((s) => s.code === seat.code),
-    );
+  const owner = ticket || (form.value.tickets || []).find((t) => (t.seats || []).some((s) => s.code === seat.code));
   if (!owner) {
     notyf.error("Could not find the ticket tier for this seat.");
     return;
@@ -419,29 +396,26 @@ const updatePerks = (ticket) => {
 };
 
 const getTotalSeatsCount = (tickets) =>
-  tickets
-    ? tickets.reduce((sum, t) => sum + (t.seats ? t.seats.length : 0), 0)
-    : 0;
+  tickets ? tickets.reduce((sum, t) => sum + (t.seats ? t.seats.length : 0), 0) : 0;
 </script>
 
 <template>
-  <div
-    class="admin-event-dashboard container-fluid py-5 px-3 px-md-4 d-flex flex-column justify-content-between">
+  <div class="admin-event-dashboard container-fluid py-5 px-3 px-md-4 d-flex flex-column justify-content-between">
     <div>
       <!-- Header -->
       <header
-        class="admin-event-dashboard-header d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 pb-3 gap-3">
+        class="admin-event-dashboard-header d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 pb-3 gap-3"
+      >
         <div>
-          <h1 class="h3 fw-bold mb-1 admin-event-dashboard-title">
-            Event Ticketing & Seat Allocation
-          </h1>
+          <h1 class="h3 fw-bold mb-1 admin-event-dashboard-title">Event Ticketing & Seat Allocation</h1>
           <p class="small mb-0 admin-event-dashboard-subtitle">
             Manage events, venues, ticket tiers, and real-time seat statuses
           </p>
         </div>
         <button
           class="btn fw-semibold px-4 py-2 d-inline-flex align-items-center gap-2 shadow-sm border-0 admin-event-create-btn"
-          @click="openModal()">
+          @click="openModal()"
+        >
           <span class="fs-5 lh-1">+</span> Create Event
         </button>
       </header>
@@ -449,25 +423,23 @@ const getTotalSeatsCount = (tickets) =>
       <!-- Filters & Search -->
       <div class="row g-3 mb-4">
         <div class="col-12 col-md-8">
-          <div
-            class="input-group admin-event-search-group rounded-3 overflow-hidden">
-            <span
-              class="input-group-text bg-transparent border-0 ps-3 admin-event-search-icon-wrap"
-              >🔍</span
-            >
+          <div class="input-group admin-event-search-group rounded-3 overflow-hidden">
+            <span class="input-group-text bg-transparent border-0 ps-3 admin-event-search-icon-wrap">🔍</span>
             <input
               v-model="searchQuery"
               @input="handleSearchOrFilterChange"
               type="text"
               placeholder="Search by event name, artist, venue..."
-              class="form-control bg-transparent border-0 shadow-none py-2 px-2 admin-event-search-input" />
+              class="form-control bg-transparent border-0 shadow-none py-2 px-2 admin-event-search-input"
+            />
           </div>
         </div>
         <div class="col-12 col-md-4">
           <select
             v-model="selectedCategory"
             @change="handleSearchOrFilterChange"
-            class="form-select py-2 shadow-none admin-event-category-select">
+            class="form-select py-2 shadow-none admin-event-category-select"
+          >
             <option value="">All Categories</option>
             <option v-for="cat in categories" :key="cat" :value="cat">
               {{ cat }}
@@ -486,34 +458,27 @@ const getTotalSeatsCount = (tickets) =>
         @page-change="(p) => (currentPage = p)"
         @open-seat-map="(ev) => (activeSeatMapEvent = ev)"
         @edit-event="(ev) => openModal(ev)"
-        @confirm-delete="(ev) => (eventToDelete = ev)" />
+        @confirm-delete="(ev) => (eventToDelete = ev)"
+      />
 
       <!-- Loading State -->
-      <div
-        v-else-if="isLoading"
-        class="card rounded-4 p-5 text-center admin-event-empty-state-box">
-        <div
-          class="spinner-border spinner-border-sm me-2"
-          role="status"
-          aria-hidden="true"></div>
+      <div v-else-if="isLoading" class="card rounded-4 p-5 text-center admin-event-empty-state-box">
+        <div class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></div>
         <span class="admin-event-dashboard-subtitle">Loading events...</span>
       </div>
 
       <!-- Empty State -->
-      <div
-        v-else
-        class="card rounded-4 p-5 text-center admin-event-empty-state-box">
+      <div v-else class="card rounded-4 p-5 text-center admin-event-empty-state-box">
         <div class="fs-1 mb-2">🎟️</div>
-        <p class="mb-3 admin-event-dashboard-subtitle">
-          No events found matching your criteria.
-        </p>
+        <p class="mb-3 admin-event-dashboard-subtitle">No events found matching your criteria.</p>
         <button
           class="btn btn-sm admin-event-reset-filter-btn"
           @click="
             searchQuery = '';
             selectedCategory = '';
             currentPage = 1;
-          ">
+          "
+        >
           Reset Filters
         </button>
       </div>
@@ -535,15 +500,11 @@ const getTotalSeatsCount = (tickets) =>
       @add-seat-row="addSeatRow"
       @remove-seat-row="removeSeatRow"
       @generate-seats="generateSeatsForTier"
-      @cycle-seat="cycleSeatStatus" />
+      @cycle-seat="cycleSeatStatus"
+    />
 
-    <SeatMapModal
-      :event="activeSeatMapEvent"
-      @close="activeSeatMapEvent = null" />
+    <SeatMapModal :event="activeSeatMapEvent" @close="activeSeatMapEvent = null" />
 
-    <DeleteConfirmModal
-      :event="eventToDelete"
-      @close="eventToDelete = null"
-      @confirm="deleteEvent" />
+    <DeleteConfirmModal :event="eventToDelete" @close="eventToDelete = null" @confirm="deleteEvent" />
   </div>
 </template>

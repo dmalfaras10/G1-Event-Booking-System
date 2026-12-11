@@ -9,19 +9,14 @@ const { user } = useGlobalStore();
       <div class="row g-4 pb-4 footer-divider-row">
         <!-- Brand Column -->
         <div class="col-lg-4">
-          <router-link
-            class="footer-brand d-inline-flex align-items-center gap-2 mb-3"
-            to="/">
+          <router-link class="footer-brand d-inline-flex align-items-center gap-2 mb-3" to="/">
             <span class="footer-brand-emblem">
               <i class="bi bi-vinyl-fill"></i>
             </span>
-            <span class="footer-brand-text"
-              >G<span class="footer-brand-hyphen">-</span>ONE</span
-            >
+            <span class="footer-brand-text">G<span class="footer-brand-hyphen">-</span>ONE</span>
           </router-link>
           <p class="small mb-3 pe-lg-4">
-            Your premier destination for exclusive live events, VIP experiences,
-            and unforgettable performances.
+            Your premier destination for exclusive live events, VIP experiences, and unforgettable performances.
           </p>
           <!-- Social Icons -->
           <div class="d-flex gap-2">
@@ -64,33 +59,24 @@ const { user } = useGlobalStore();
           <h6 class="footer-col-title">Quick Links</h6>
           <ul class="list-unstyled small d-flex flex-column gap-2">
             <li>
-              <router-link to="/"
-                ><i class="bi bi-chevron-right small me-1 footer-text-gold"></i
-                >Home</router-link
-              >
+              <router-link to="/"><i class="bi bi-chevron-right small me-1 footer-text-gold"></i>Home</router-link>
             </li>
             <li>
               <router-link to="/events"
-                ><i class="bi bi-chevron-right small me-1 footer-text-gold"></i
-                >Events</router-link
+                ><i class="bi bi-chevron-right small me-1 footer-text-gold"></i>Events</router-link
               >
             </li>
             <li>
-              <router-link to="/vip"
-                ><i class="bi bi-chevron-right small me-1 footer-text-gold"></i
-                >VIP</router-link
-              >
+              <router-link to="/vip"><i class="bi bi-chevron-right small me-1 footer-text-gold"></i>VIP</router-link>
             </li>
             <li>
               <router-link to="/about"
-                ><i class="bi bi-chevron-right small me-1 footer-text-gold"></i
-                >About</router-link
+                ><i class="bi bi-chevron-right small me-1 footer-text-gold"></i>About</router-link
               >
             </li>
             <li>
               <router-link to="/contact"
-                ><i class="bi bi-chevron-right small me-1 footer-text-gold"></i
-                >Contact</router-link
+                ><i class="bi bi-chevron-right small me-1 footer-text-gold"></i>Contact</router-link
               >
             </li>
           </ul>
@@ -102,23 +88,18 @@ const { user } = useGlobalStore();
             <template v-if="!user?.email">
               <li>
                 <router-link to="/register"
-                  ><i
-                    class="bi bi-chevron-right small me-1 footer-text-gold"></i
-                  >Create Account</router-link
+                  ><i class="bi bi-chevron-right small me-1 footer-text-gold"></i>Create Account</router-link
                 >
               </li>
               <li>
                 <router-link to="/login"
-                  ><i
-                    class="bi bi-chevron-right small me-1 footer-text-gold"></i
-                  >Member Login</router-link
+                  ><i class="bi bi-chevron-right small me-1 footer-text-gold"></i>Member Login</router-link
                 >
               </li>
             </template>
             <li>
               <router-link to="#"
-                ><i class="bi bi-chevron-right small me-1 footer-text-gold"></i
-                >Help Center</router-link
+                ><i class="bi bi-chevron-right small me-1 footer-text-gold"></i>Help Center</router-link
               >
             </li>
           </ul>
@@ -126,31 +107,25 @@ const { user } = useGlobalStore();
         <!-- Newsletter -->
         <div class="col-md-4 col-lg-3">
           <h6 class="footer-col-title">Stay Updated</h6>
-          <p class="small mb-3">
-            Subscribe to receive updates on upcoming events and VIP access.
-          </p>
+          <p class="small mb-3">Subscribe to receive updates on upcoming events and VIP access.</p>
           <form class="input-group footer-newsletter-group" @submit.prevent>
             <input
               type="email"
               class="form-control footer-newsletter-input"
               placeholder="Enter your email"
               aria-label="Email address"
-              required />
-            <button
-              class="btn footer-submit-btn px-3"
-              type="submit"
-              aria-label="Subscribe">
+              required
+            />
+            <button class="btn footer-submit-btn px-3" type="submit" aria-label="Subscribe">
               <i class="bi bi-send-fill"></i>
             </button>
           </form>
         </div>
       </div>
       <!-- Bottom Copyright Bar -->
-      <div
-        class="d-flex flex-column flex-sm-row justify-content-between align-items-center pt-4 gap-2 small">
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center pt-4 gap-2 small">
         <div>
-          <i class="bi bi-c-circle me-1"></i>2026
-          <span class="footer-text-main fw-semibold">G-ONE</span>. All rights
+          <i class="bi bi-c-circle me-1"></i>2026 <span class="footer-text-main fw-semibold">G-ONE</span>. All rights
           reserved.
         </div>
         <div class="d-flex gap-3">
@@ -163,12 +138,10 @@ const { user } = useGlobalStore();
 
   <!-- Simple Admin Footer -->
   <footer class="footer-section py-4 mt-auto" v-else>
-    <div
-      class="container d-flex flex-column flex-sm-row justify-content-center align-items-center gap-2 small">
+    <div class="container d-flex flex-column flex-sm-row justify-content-center align-items-center gap-2 small">
       <div>
         <i class="bi bi-shield-lock-fill me-1 footer-text-gold"></i>
-        <span class="footer-text-main fw-semibold">G-ONE</span> Admin Panel
-        &bull; &copy; 2026
+        <span class="footer-text-main fw-semibold">G-ONE</span> Admin Panel &bull; &copy; 2026
       </div>
     </div>
   </footer>

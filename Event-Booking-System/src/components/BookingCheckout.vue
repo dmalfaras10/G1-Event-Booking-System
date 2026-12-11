@@ -6,22 +6,22 @@
         :class="{ 'checkout-modal-wide': step === 'confirmation' }"
         role="dialog"
         aria-modal="true"
-        aria-label="Booking checkout">
+        aria-label="Booking checkout"
+      >
         <button
           type="button"
           class="modal-close"
           aria-label="Close checkout"
           :disabled="payProcessing"
-          @click="handleClose">
+          @click="handleClose"
+        >
           <i class="bi bi-x-lg"></i>
         </button>
 
         <!-- ==================== STEP: PAYMENT ==================== -->
         <div v-if="step === 'payment'" class="modal-body">
           <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-            <span class="modal-kicker mb-0">
-              <i class="bi bi-shield-lock"></i> Secure Checkout
-            </span>
+            <span class="modal-kicker mb-0"> <i class="bi bi-shield-lock"></i> Secure Checkout </span>
             <span v-if="countdownLabel" class="hold-timer-badge">
               <i class="bi bi-hourglass-split"></i> Hold expires in {{ countdownLabel }}
             </span>
@@ -29,7 +29,8 @@
 
           <h2 class="modal-title">Complete Your Booking</h2>
           <p class="modal-sub">
-            Booking Ref: <strong class="gold">{{ booking?.bookingRef }}</strong> — complete payment before the hold timer runs out.
+            Booking Ref: <strong class="gold">{{ booking?.bookingRef }}</strong> — complete payment before the hold
+            timer runs out.
           </p>
 
           <div class="order-strip">
@@ -50,12 +51,7 @@
           <form @submit.prevent="processPayment">
             <div class="field">
               <label for="co-cardholder">Cardholder Name</label>
-              <input
-                id="co-cardholder"
-                v-model="pay.cardholder"
-                type="text"
-                placeholder="Name on card"
-                required />
+              <input id="co-cardholder" v-model="pay.cardholder" type="text" placeholder="Name on card" required />
             </div>
             <div class="field">
               <label for="co-number">Card Number</label>
@@ -65,17 +61,13 @@
                 type="text"
                 placeholder="1234 5678 9012 3456"
                 inputmode="numeric"
-                required />
+                required
+              />
             </div>
             <div class="field-row">
               <div class="field">
                 <label for="co-expiry">Expiry</label>
-                <input
-                  id="co-expiry"
-                  v-model="pay.expiry"
-                  type="text"
-                  placeholder="MM/YY"
-                  required />
+                <input id="co-expiry" v-model="pay.expiry" type="text" placeholder="MM/YY" required />
               </div>
               <div class="field">
                 <label for="co-cvc">CVC</label>
@@ -86,7 +78,8 @@
                   placeholder="123"
                   maxlength="4"
                   inputmode="numeric"
-                  required />
+                  required
+                />
               </div>
             </div>
 
@@ -97,16 +90,10 @@
               </span>
             </label>
 
-            <div v-if="payError" class="pay-error">
-              <i class="bi bi-exclamation-triangle-fill"></i> {{ payError }}
-            </div>
+            <div v-if="payError" class="pay-error"><i class="bi bi-exclamation-triangle-fill"></i> {{ payError }}</div>
 
             <div class="d-flex gap-2">
-              <button
-                type="button"
-                class="btn-ghost"
-                :disabled="payProcessing"
-                @click="handleClose">
+              <button type="button" class="btn-ghost" :disabled="payProcessing" @click="handleClose">
                 Cancel Hold
               </button>
               <button class="btn-pay flex-grow-1" type="submit" :disabled="payProcessing">
@@ -115,17 +102,13 @@
             </div>
           </form>
 
-          <p class="secure-note">
-            <i class="bi bi-lock-fill"></i> Simulated checkout · card details are never stored
-          </p>
+          <p class="secure-note"><i class="bi bi-lock-fill"></i> Simulated checkout · card details are never stored</p>
         </div>
 
         <!-- ==================== STEP: CONFIRMATION ==================== -->
         <div v-else class="modal-body">
           <div class="confirm-head">
-            <span class="confirm-badge">
-              <i class="bi bi-check-circle-fill"></i> Booking Confirmed
-            </span>
+            <span class="confirm-badge"> <i class="bi bi-check-circle-fill"></i> Booking Confirmed </span>
             <h2 class="modal-title">
               Thank you, <span class="gold">{{ userName }}</span>
             </h2>
@@ -167,9 +150,7 @@
           </div>
 
           <div class="block-head">
-            <span class="block-title">
-              <i class="bi bi-ticket-perforated"></i> Digital E-Tickets
-            </span>
+            <span class="block-title"> <i class="bi bi-ticket-perforated"></i> Digital E-Tickets </span>
             <span class="block-count">{{ issuedTickets.length }} issued</span>
           </div>
 
@@ -194,13 +175,12 @@
           </div>
 
           <p class="ticket-note">
-            <i class="bi bi-info-circle"></i> Present your ticket code at the venue entrance. You can view these anytime in My Tickets.
+            <i class="bi bi-info-circle"></i> Present your ticket code at the venue entrance. You can view these anytime
+            in My Tickets.
           </p>
 
           <div class="modal-actions">
-            <button type="button" class="btn-ghost" @click="emit('reset')">
-              Done
-            </button>
+            <button type="button" class="btn-ghost" @click="emit('reset')">Done</button>
             <button type="button" class="btn-pay btn-pay-inline" @click="goToMyTickets">
               <i class="bi bi-ticket-perforated"></i> Go to My Tickets
             </button>
@@ -253,9 +233,7 @@ const pay = ref({
   terms: false,
 });
 
-const userName = computed(
-  () => pay.value.cardholder.trim() || user?.firstName || user?.email || "Patron"
-);
+const userName = computed(() => pay.value.cardholder.trim() || user?.firstName || user?.email || "Patron");
 
 const money = (v) => props.currency + Number(v || 0).toLocaleString("en-PH");
 
@@ -303,8 +281,7 @@ async function processPayment() {
     emit("confirmed", data);
   } catch (err) {
     const status = err.response?.status;
-    const msg =
-      err.response?.data?.message || "Payment confirmation failed. Please try again.";
+    const msg = err.response?.data?.message || "Payment confirmation failed. Please try again.";
     payError.value = msg;
     notyf.error(msg);
 

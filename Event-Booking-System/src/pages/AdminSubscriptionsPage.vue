@@ -60,13 +60,9 @@ const fetchUserSubscriptions = async () => {
   isLoadingSubs.value = true;
   try {
     const { data } = await api.get("/admin/membership/subscriptions");
-    userSubscriptions.value = Array.isArray(data)
-      ? data
-      : data.subscriptions || [];
+    userSubscriptions.value = Array.isArray(data) ? data : data.subscriptions || [];
   } catch (err) {
-    notyf.error(
-      err.response?.data?.message || "Failed to load user subscriptions."
-    );
+    notyf.error(err.response?.data?.message || "Failed to load user subscriptions.");
   } finally {
     isLoadingSubs.value = false;
   }
@@ -108,16 +104,12 @@ const getSubPlanInfo = (sub) => {
   const matchedPlan = plansById.value[planId] || {};
   const tierName =
     sub.subscriptionType ||
-    (typeof sub.subscriptionPlanId === "object"
-      ? sub.subscriptionPlanId?.subscriptionType
-      : null) ||
+    (typeof sub.subscriptionPlanId === "object" ? sub.subscriptionPlanId?.subscriptionType : null) ||
     matchedPlan.subscriptionType ||
     "VIP";
   const price =
     sub.subscriptionPrice ??
-    (typeof sub.subscriptionPlanId === "object"
-      ? sub.subscriptionPlanId?.subscriptionPrice
-      : null) ??
+    (typeof sub.subscriptionPlanId === "object" ? sub.subscriptionPlanId?.subscriptionPrice : null) ??
     matchedPlan.subscriptionPrice ??
     0;
 
@@ -171,9 +163,7 @@ const filteredPlans = computed(() => {
         .toLowerCase()
         .includes(query);
 
-    const matchesStatus = selectedStatus.value
-      ? plan.subscriptionStatus === selectedStatus.value
-      : true;
+    const matchesStatus = selectedStatus.value ? plan.subscriptionStatus === selectedStatus.value : true;
 
     return matchesSearch && matchesStatus;
   });
@@ -192,26 +182,23 @@ const filteredUserSubscriptions = computed(() => {
       email.toLowerCase().includes(query) ||
       userId.toLowerCase().includes(query) ||
       tierName.toLowerCase().includes(query) ||
-      String(sub.transactionRef || "").toLowerCase().includes(query) ||
-      String(sub._id || "").toLowerCase().includes(query);
+      String(sub.transactionRef || "")
+        .toLowerCase()
+        .includes(query) ||
+      String(sub._id || "")
+        .toLowerCase()
+        .includes(query);
 
-    const matchesStatus = selectedStatus.value
-      ? status === selectedStatus.value
-      : true;
+    const matchesStatus = selectedStatus.value ? status === selectedStatus.value : true;
 
-    const matchesPlan = selectedPlanFilter.value
-      ? planId === String(selectedPlanFilter.value)
-      : true;
+    const matchesPlan = selectedPlanFilter.value ? planId === String(selectedPlanFilter.value) : true;
 
     return matchesSearch && matchesStatus && matchesPlan;
   });
 });
 
 const totalPages = computed(() => {
-  const totalItems =
-    activeTab.value === "plans"
-      ? filteredPlans.value.length
-      : filteredUserSubscriptions.value.length;
+  const totalItems = activeTab.value === "plans" ? filteredPlans.value.length : filteredUserSubscriptions.value.length;
   return Math.ceil(totalItems / itemsPerPage) || 1;
 });
 
@@ -267,10 +254,7 @@ const savePlan = async () => {
 
   try {
     if (isEditingPlan.value && planForm.value._id) {
-      const { data } = await api.patch(
-        `/admin/membership/plans/${planForm.value._id}`,
-        payload
-      );
+      const { data } = await api.patch(`/admin/membership/plans/${planForm.value._id}`, payload);
       const updatedPlan = data.plan || {
         ...plans.value.find((p) => p._id === planForm.value._id),
         ...payload,
@@ -301,8 +285,7 @@ const savePlan = async () => {
 
 const cyclePlanStatus = async (plan) => {
   const currentIdx = planStatuses.indexOf(plan.subscriptionStatus);
-  const nextStatus =
-    planStatuses[(currentIdx + 1) % planStatuses.length] || "Active";
+  const nextStatus = planStatuses[(currentIdx + 1) % planStatuses.length] || "Active";
 
   try {
     const { data } = await api.patch(`/admin/membership/plans/${plan._id}`, {
@@ -334,23 +317,18 @@ const confirmDeletePlan = async () => {
 const cycleUserSubStatus = async (sub) => {
   const currentStatus = getSubStatus(sub);
   const currentIdx = userSubscriptionStatuses.indexOf(currentStatus);
-  const nextStatus =
-    userSubscriptionStatuses[(currentIdx + 1) % userSubscriptionStatuses.length] ||
-    "Active";
+  const nextStatus = userSubscriptionStatuses[(currentIdx + 1) % userSubscriptionStatuses.length] || "Active";
 
   try {
-    const { data } = await api.patch(
-      `/admin/membership/subscriptions/${sub._id}/status`,
-      { subscriptionStatus: nextStatus }
-    );
+    const { data } = await api.patch(`/admin/membership/subscriptions/${sub._id}/status`, {
+      subscriptionStatus: nextStatus,
+    });
     const updated = data.subscription || {};
     sub.subscriptionStatus = updated.subscriptionStatus || nextStatus;
     if (updated.endDate) sub.endDate = updated.endDate;
     notyf.success(`Subscription status updated to ${sub.subscriptionStatus}`);
   } catch (err) {
-    notyf.error(
-      err.response?.data?.message || "Failed to update subscription status."
-    );
+    notyf.error(err.response?.data?.message || "Failed to update subscription status.");
   }
 };
 
@@ -359,18 +337,12 @@ const confirmDeleteSubscriber = async () => {
   const targetId = subscriberToDelete.value._id;
 
   try {
-    const { data } = await api.delete(
-      `/admin/membership/subscriptions/${targetId}`
-    );
-    userSubscriptions.value = userSubscriptions.value.filter(
-      (s) => s._id !== targetId
-    );
+    const { data } = await api.delete(`/admin/membership/subscriptions/${targetId}`);
+    userSubscriptions.value = userSubscriptions.value.filter((s) => s._id !== targetId);
     subscriberToDelete.value = null;
     notyf.success(data.message || "Subscription removed!");
   } catch (err) {
-    notyf.error(
-      err.response?.data?.message || "Failed to remove subscription."
-    );
+    notyf.error(err.response?.data?.message || "Failed to remove subscription.");
   }
 };
 
@@ -384,9 +356,8 @@ const parsePerksList = (perksStr) => {
 };
 
 const getActiveSubscribersCount = (planId) => {
-  return userSubscriptions.value.filter(
-    (s) => getSubPlanId(s) === String(planId) && getSubStatus(s) === "Active"
-  ).length;
+  return userSubscriptions.value.filter((s) => getSubPlanId(s) === String(planId) && getSubStatus(s) === "Active")
+    .length;
 };
 
 const formatDateTime = (dateString) => {
@@ -444,10 +415,7 @@ const getSubUserInfo = (sub) => {
   const matchedUser = usersById.value[userId] || {};
 
   const fullName =
-    sub.fullName ||
-    [matchedUser.firstName, matchedUser.lastName].filter(Boolean).join(" ") ||
-    matchedUser.name ||
-    "";
+    sub.fullName || [matchedUser.firstName, matchedUser.lastName].filter(Boolean).join(" ") || matchedUser.name || "";
 
   const email = sub.email || matchedUser.email || "";
 
@@ -460,16 +428,14 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div
-    class="admin-event-dashboard container-fluid py-5 px-3 px-md-4 d-flex flex-column justify-content-between">
+  <div class="admin-event-dashboard container-fluid py-5 px-3 px-md-4 d-flex flex-column justify-content-between">
     <div>
       <!-- Header -->
       <header
-        class="admin-event-dashboard-header d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 pb-3 gap-3">
+        class="admin-event-dashboard-header d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 pb-3 gap-3"
+      >
         <div>
-          <h1 class="h3 fw-bold mb-1 admin-event-dashboard-title">
-            Membership Plans &amp; User Subscriptions
-          </h1>
+          <h1 class="h3 fw-bold mb-1 admin-event-dashboard-title">Membership Plans &amp; User Subscriptions</h1>
           <p class="small mb-0 admin-event-dashboard-subtitle">
             Manage subscription tiers and monitor member enrollments
           </p>
@@ -478,7 +444,8 @@ onMounted(async () => {
         <button
           v-if="activeTab === 'plans'"
           class="btn fw-semibold px-4 py-2 d-inline-flex align-items-center gap-2 shadow-sm border-0 admin-event-create-btn"
-          @click="openPlanModal()">
+          @click="openPlanModal()"
+        >
           <span class="fs-5 lh-1">+</span> Create Membership Plan
         </button>
       </header>
@@ -488,39 +455,26 @@ onMounted(async () => {
         <button
           type="button"
           class="btn btn-sm px-3 py-2 fw-semibold rounded-3"
-          :class="
-            activeTab === 'plans'
-              ? 'admin-event-create-btn'
-              : 'admin-event-action-edit-btn'
-          "
-          @click="switchTab('plans')">
+          :class="activeTab === 'plans' ? 'admin-event-create-btn' : 'admin-event-action-edit-btn'"
+          @click="switchTab('plans')"
+        >
           💎 Membership Plans ({{ plans.length }})
         </button>
         <button
           type="button"
           class="btn btn-sm px-3 py-2 fw-semibold rounded-3"
-          :class="
-            activeTab === 'subscribers'
-              ? 'admin-event-create-btn'
-              : 'admin-event-action-edit-btn'
-          "
-          @click="switchTab('subscribers')">
+          :class="activeTab === 'subscribers' ? 'admin-event-create-btn' : 'admin-event-action-edit-btn'"
+          @click="switchTab('subscribers')"
+        >
           👥 User Subscriptions ({{ userSubscriptions.length }})
         </button>
       </div>
 
       <!-- Filters & Search -->
       <div class="row g-3 mb-4">
-        <div
-          :class="
-            activeTab === 'subscribers' ? 'col-12 col-md-6' : 'col-12 col-md-8'
-          ">
-          <div
-            class="input-group admin-event-search-group rounded-3 overflow-hidden">
-            <span
-              class="input-group-text bg-transparent border-0 ps-3 admin-event-search-icon-wrap"
-              >🔍</span
-            >
+        <div :class="activeTab === 'subscribers' ? 'col-12 col-md-6' : 'col-12 col-md-8'">
+          <div class="input-group admin-event-search-group rounded-3 overflow-hidden">
+            <span class="input-group-text bg-transparent border-0 ps-3 admin-event-search-icon-wrap">🔍</span>
             <input
               v-model="searchQuery"
               @input="handleSearchOrFilterChange"
@@ -530,18 +484,18 @@ onMounted(async () => {
                   ? 'Search by plan tier name, included perks, admin ID, or plan ID...'
                   : 'Search by user ID, plan tier, or subscription ID...'
               "
-              class="form-control bg-transparent border-0 shadow-none py-2 px-2 admin-event-search-input" />
+              class="form-control bg-transparent border-0 shadow-none py-2 px-2 admin-event-search-input"
+            />
           </div>
         </div>
 
         <!-- Plan Filter when viewing User Subscriptions -->
-        <div
-          v-if="activeTab === 'subscribers'"
-          class="col-12 col-sm-6 col-md-3">
+        <div v-if="activeTab === 'subscribers'" class="col-12 col-sm-6 col-md-3">
           <select
             v-model="selectedPlanFilter"
             @change="handleSearchOrFilterChange"
-            class="form-select py-2 shadow-none admin-event-category-select">
+            class="form-select py-2 shadow-none admin-event-category-select"
+          >
             <option value="">All Plan Tiers</option>
             <option v-for="pl in plans" :key="pl._id" :value="pl._id">
               {{ pl.subscriptionType }}
@@ -550,23 +504,14 @@ onMounted(async () => {
         </div>
 
         <!-- Status Filter -->
-        <div
-          :class="
-            activeTab === 'subscribers'
-              ? 'col-12 col-sm-6 col-md-3'
-              : 'col-12 col-md-4'
-          ">
+        <div :class="activeTab === 'subscribers' ? 'col-12 col-sm-6 col-md-3' : 'col-12 col-md-4'">
           <select
             v-model="selectedStatus"
             @change="handleSearchOrFilterChange"
-            class="form-select py-2 shadow-none admin-event-category-select">
+            class="form-select py-2 shadow-none admin-event-category-select"
+          >
             <option value="">All Statuses</option>
-            <option
-              v-for="st in activeTab === 'plans'
-                ? planStatuses
-                : userSubscriptionStatuses"
-              :key="st"
-              :value="st">
+            <option v-for="st in activeTab === 'plans' ? planStatuses : userSubscriptionStatuses" :key="st" :value="st">
               {{ st }}
             </option>
           </select>
@@ -580,11 +525,9 @@ onMounted(async () => {
         </div>
 
         <div v-else-if="filteredPlans.length > 0">
-          <div
-            class="card rounded-4 overflow-hidden shadow-lg admin-event-table-container-card mb-3">
+          <div class="card rounded-4 overflow-hidden shadow-lg admin-event-table-container-card mb-3">
             <div class="table-responsive mb-0">
-              <table
-                class="table table-hover align-middle mb-0 admin-event-custom-table">
+              <table class="table table-hover align-middle mb-0 admin-event-custom-table">
                 <thead>
                   <tr class="text-uppercase fs-7 admin-event-table-header-tr">
                     <th class="py-3 px-3 ps-4">Plan Tier</th>
@@ -596,47 +539,31 @@ onMounted(async () => {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr
-                    v-for="plan in paginatedPlans"
-                    :key="plan._id"
-                    class="admin-event-table-body-tr">
+                  <tr v-for="plan in paginatedPlans" :key="plan._id" class="admin-event-table-body-tr">
                     <td class="py-3 px-3 ps-4">
-                      <div
-                        class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                        <span class="fw-bold admin-event-title-text">{{
-                          plan.subscriptionType
-                        }}</span>
+                      <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                        <span class="fw-bold admin-event-title-text">{{ plan.subscriptionType }}</span>
                         <span
-                          :class="[
-                            'badge fs-8 text-uppercase fw-bold',
-                            getStatusBadgeClass(plan.subscriptionStatus),
-                          ]">
+                          :class="['badge fs-8 text-uppercase fw-bold', getStatusBadgeClass(plan.subscriptionStatus)]"
+                        >
                           {{ plan.subscriptionStatus }}
                         </span>
                       </div>
-                      <div class="fs-8 admin-event-capacity-allocated-text">
-                        ID: #{{ plan._id }}
-                      </div>
+                      <div class="fs-8 admin-event-capacity-allocated-text">ID: #{{ plan._id }}</div>
                     </td>
 
                     <td class="py-3 px-3">
-                      <div class="fw-bold admin-event-title-text">
-                        ₱{{ formatCurrency(plan.subscriptionPrice) }}
-                      </div>
-                      <div class="fs-8 admin-event-dashboard-subtitle">
-                        per pass
-                      </div>
+                      <div class="fw-bold admin-event-title-text">₱{{ formatCurrency(plan.subscriptionPrice) }}</div>
+                      <div class="fs-8 admin-event-dashboard-subtitle">per pass</div>
                     </td>
 
                     <td class="py-3 px-3 admin-perks-cell">
-                      <div
-                        class="p-2 rounded-3 d-flex flex-wrap gap-1 admin-event-ticket-tier-inner-card">
+                      <div class="p-2 rounded-3 d-flex flex-wrap gap-1 admin-event-ticket-tier-inner-card">
                         <span
-                          v-for="(perk, idx) in parsePerksList(
-                            plan.subscriptionPerks
-                          )"
+                          v-for="(perk, idx) in parsePerksList(plan.subscriptionPerks)"
                           :key="idx"
-                          class="badge fw-normal fs-8 admin-event-custom-magenta-badge">
+                          class="badge fw-normal fs-8 admin-event-custom-magenta-badge"
+                        >
                           {{ perk }}
                         </span>
                       </div>
@@ -646,9 +573,7 @@ onMounted(async () => {
                       <span class="fw-bold admin-event-title-text">
                         {{ getActiveSubscribersCount(plan._id) }}
                       </span>
-                      <div class="fs-8 admin-event-dashboard-subtitle">
-                        active users
-                      </div>
+                      <div class="fs-8 admin-event-dashboard-subtitle">active users</div>
                     </td>
 
                     <td class="py-3 px-3">
@@ -661,22 +586,24 @@ onMounted(async () => {
                     </td>
 
                     <td class="py-3 px-3 pe-4 text-center">
-                      <div
-                        class="d-flex flex-column gap-2 align-items-center mx-auto admin-action-col-width">
+                      <div class="d-flex flex-column gap-2 align-items-center mx-auto admin-action-col-width">
                         <button
                           class="btn btn-sm w-100 py-1 fs-8 admin-event-action-edit-btn"
-                          @click="openPlanModal(plan)">
+                          @click="openPlanModal(plan)"
+                        >
                           Edit Plan
                         </button>
                         <button
                           class="btn btn-sm w-100 py-1 fs-8 admin-event-action-edit-btn"
                           @click="cyclePlanStatus(plan)"
-                          title="Cycle plan availability status">
+                          title="Cycle plan availability status"
+                        >
                           Toggle Status
                         </button>
                         <button
                           class="btn btn-sm w-100 py-1 fs-8 admin-event-action-delete-btn"
-                          @click="planToDelete = plan">
+                          @click="planToDelete = plan"
+                        >
                           Remove
                         </button>
                       </div>
@@ -688,18 +615,10 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div
-          v-else
-          class="card rounded-4 p-5 text-center admin-event-empty-state-box">
+        <div v-else class="card rounded-4 p-5 text-center admin-event-empty-state-box">
           <div class="fs-1 mb-2">💎</div>
-          <p class="mb-3 admin-event-dashboard-subtitle">
-            No membership plans found matching your criteria.
-          </p>
-          <button
-            class="btn btn-sm admin-event-reset-filter-btn"
-            @click="resetFilters">
-            Reset Filters
-          </button>
+          <p class="mb-3 admin-event-dashboard-subtitle">No membership plans found matching your criteria.</p>
+          <button class="btn btn-sm admin-event-reset-filter-btn" @click="resetFilters">Reset Filters</button>
         </div>
       </div>
 
@@ -710,11 +629,9 @@ onMounted(async () => {
         </div>
 
         <div v-else-if="filteredUserSubscriptions.length > 0">
-          <div
-            class="card rounded-4 overflow-hidden shadow-lg admin-event-table-container-card mb-3">
+          <div class="card rounded-4 overflow-hidden shadow-lg admin-event-table-container-card mb-3">
             <div class="table-responsive mb-0">
-              <table
-                class="table table-hover align-middle mb-0 admin-event-custom-table">
+              <table class="table table-hover align-middle mb-0 admin-event-custom-table">
                 <thead>
                   <tr class="text-uppercase fs-7 admin-event-table-header-tr">
                     <th class="py-3 px-3 ps-4">Subscriber</th>
@@ -725,26 +642,17 @@ onMounted(async () => {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr
-                    v-for="sub in paginatedUserSubscriptions"
-                    :key="sub._id"
-                    class="admin-event-table-body-tr">
+                  <tr v-for="sub in paginatedUserSubscriptions" :key="sub._id" class="admin-event-table-body-tr">
                     <td class="py-3 px-3 ps-4">
                       <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
                         <span class="fw-semibold admin-event-title-text">
                           {{ getSubUserInfo(sub).fullName || getSubUserInfo(sub).email || "Registered User" }}
                         </span>
-                        <span
-                          :class="[
-                            'badge fs-8 text-uppercase fw-bold',
-                            getStatusBadgeClass(getSubStatus(sub)),
-                          ]">
+                        <span :class="['badge fs-8 text-uppercase fw-bold', getStatusBadgeClass(getSubStatus(sub))]">
                           {{ getSubStatus(sub) }}
                         </span>
                       </div>
-                      <div
-                        v-if="getSubUserInfo(sub).email"
-                        class="small admin-event-dashboard-subtitle">
+                      <div v-if="getSubUserInfo(sub).email" class="small admin-event-dashboard-subtitle">
                         {{ getSubUserInfo(sub).email }}
                       </div>
                       <div class="fs-8 mt-1 admin-event-capacity-allocated-text font-monospace">
@@ -753,8 +661,7 @@ onMounted(async () => {
                     </td>
 
                     <td class="py-3 px-3">
-                      <div
-                        class="p-2 rounded-3 d-inline-flex flex-column gap-1 admin-event-ticket-tier-inner-card">
+                      <div class="p-2 rounded-3 d-inline-flex flex-column gap-1 admin-event-ticket-tier-inner-card">
                         <span class="fw-bold small admin-event-title-text">
                           {{ getSubPlanInfo(sub).tierName }} Tier
                         </span>
@@ -775,23 +682,24 @@ onMounted(async () => {
                     </td>
 
                     <td class="py-3 px-3">
-                      <div class="fw-bold admin-event-title-text">
-                        ₱{{ formatCurrency(getSubPlanInfo(sub).price) }}
-                      </div>
+                      <div class="fw-bold admin-event-title-text">₱{{ formatCurrency(getSubPlanInfo(sub).price) }}</div>
                     </td>
 
                     <td class="py-3 px-3 pe-4 text-center">
                       <div
-                        class="d-flex flex-column gap-2 align-items-center mx-auto admin-subscriber-action-col-width">
+                        class="d-flex flex-column gap-2 align-items-center mx-auto admin-subscriber-action-col-width"
+                      >
                         <button
                           class="btn btn-sm w-100 py-1 fs-8 admin-event-action-edit-btn"
                           @click="cycleUserSubStatus(sub)"
-                          title="Cycle user subscription status">
+                          title="Cycle user subscription status"
+                        >
                           Toggle Status
                         </button>
                         <button
                           class="btn btn-sm w-100 py-1 fs-8 admin-event-action-delete-btn"
-                          @click="subscriberToDelete = sub">
+                          @click="subscriberToDelete = sub"
+                        >
                           Remove
                         </button>
                       </div>
@@ -803,52 +711,30 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div
-          v-else
-          class="card rounded-4 p-5 text-center admin-event-empty-state-box">
+        <div v-else class="card rounded-4 p-5 text-center admin-event-empty-state-box">
           <div class="fs-1 mb-2">👥</div>
-          <p class="mb-3 admin-event-dashboard-subtitle">
-            No user subscriptions found matching your criteria.
-          </p>
-          <button
-            class="btn btn-sm admin-event-reset-filter-btn"
-            @click="resetFilters">
-            Reset Filters
-          </button>
+          <p class="mb-3 admin-event-dashboard-subtitle">No user subscriptions found matching your criteria.</p>
+          <button class="btn btn-sm admin-event-reset-filter-btn" @click="resetFilters">Reset Filters</button>
         </div>
       </div>
 
       <!-- Pagination Controls -->
-      <nav
-        v-if="totalPages > 1"
-        class="d-flex justify-content-between align-items-center px-2 py-3">
+      <nav v-if="totalPages > 1" class="d-flex justify-content-between align-items-center px-2 py-3">
         <div class="small admin-event-dashboard-subtitle">
           Showing page
           <strong class="admin-event-title-text">{{ currentPage }}</strong> of
           <strong class="admin-event-title-text">{{ totalPages }}</strong>
-          ({{
-            activeTab === "plans"
-              ? filteredPlans.length
-              : filteredUserSubscriptions.length
-          }}
+          ({{ activeTab === "plans" ? filteredPlans.length : filteredUserSubscriptions.length }}
           total records)
         </div>
         <ul class="pagination pagination-sm mb-0">
           <li :class="['page-item', { disabled: currentPage === 1 }]">
-            <button
-              class="page-link admin-event-pagination-btn"
-              @click="currentPage--"
-              :disabled="currentPage === 1">
+            <button class="page-link admin-event-pagination-btn" @click="currentPage--" :disabled="currentPage === 1">
               Previous
             </button>
           </li>
-          <li
-            v-for="page in totalPages"
-            :key="page"
-            :class="['page-item', { active: page === currentPage }]">
-            <button
-              class="page-link admin-event-pagination-btn"
-              @click="currentPage = page">
+          <li v-for="page in totalPages" :key="page" :class="['page-item', { active: page === currentPage }]">
+            <button class="page-link admin-event-pagination-btn" @click="currentPage = page">
               {{ page }}
             </button>
           </li>
@@ -856,7 +742,8 @@ onMounted(async () => {
             <button
               class="page-link admin-event-pagination-btn"
               @click="currentPage++"
-              :disabled="currentPage === totalPages">
+              :disabled="currentPage === totalPages"
+            >
               Next
             </button>
           </li>
@@ -865,36 +752,28 @@ onMounted(async () => {
     </div>
 
     <!-- MODAL 1: CREATE / EDIT SUBSCRIPTION_PLAN -->
-    <div
-      v-if="isPlanModalOpen"
-      class="admin-modal-backdrop"
-      @click.self="closePlanModal">
+    <div v-if="isPlanModalOpen" class="admin-modal-backdrop" @click.self="closePlanModal">
       <div class="card rounded-4 p-4 shadow-lg admin-modal-card">
         <div
-          class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-25">
+          class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-25"
+        >
           <h5 class="fw-bold mb-0 admin-event-title-text">
-            {{
-              isEditingPlan ? "Edit Membership Plan" : "Create Membership Plan"
-            }}
+            {{ isEditingPlan ? "Edit Membership Plan" : "Create Membership Plan" }}
           </h5>
-          <button
-            type="button"
-            class="btn-close btn-close-white"
-            @click="closePlanModal"></button>
+          <button type="button" class="btn-close btn-close-white" @click="closePlanModal"></button>
         </div>
 
         <form @submit.prevent="savePlan">
           <div class="row g-3">
             <div class="col-md-6">
-              <label class="form-label small admin-event-dashboard-subtitle">
-                Tier Name (subscriptionType) *
-              </label>
+              <label class="form-label small admin-event-dashboard-subtitle"> Tier Name (subscriptionType) * </label>
               <input
                 v-model="planForm.subscriptionType"
                 type="text"
                 class="form-control admin-event-category-select"
                 placeholder="e.g., Bronze, Silver, Gold"
-                required />
+                required
+              />
             </div>
 
             <div class="col-md-6">
@@ -907,16 +786,15 @@ onMounted(async () => {
                 min="0"
                 step="0.01"
                 class="form-control admin-event-category-select"
-                required />
+                required
+              />
             </div>
 
             <div class="col-md-6">
               <label class="form-label small admin-event-dashboard-subtitle">
                 Availability Status (subscriptionStatus)
               </label>
-              <select
-                v-model="planForm.subscriptionStatus"
-                class="form-select admin-event-category-select">
+              <select v-model="planForm.subscriptionStatus" class="form-select admin-event-category-select">
                 <option v-for="st in planStatuses" :key="st" :value="st">
                   {{ st }}
                 </option>
@@ -931,29 +809,17 @@ onMounted(async () => {
                 v-model="planForm.subscriptionPerks"
                 rows="3"
                 class="form-control admin-event-category-select"
-                placeholder="e.g., 15% Ticket Discount, 48-Hour Presale Access, Priority Seat Hold"></textarea>
+                placeholder="e.g., 15% Ticket Discount, 48-Hour Presale Access, Priority Seat Hold"
+              ></textarea>
             </div>
           </div>
 
-          <div
-            class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-secondary border-opacity-25">
-            <button
-              type="button"
-              class="btn btn-sm px-3 admin-event-action-edit-btn"
-              @click="closePlanModal">
+          <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-secondary border-opacity-25">
+            <button type="button" class="btn btn-sm px-3 admin-event-action-edit-btn" @click="closePlanModal">
               Cancel
             </button>
-            <button
-              type="submit"
-              :disabled="isSavingPlan"
-              class="btn btn-sm px-4 fw-semibold admin-event-create-btn">
-              {{
-                isSavingPlan
-                  ? "Saving..."
-                  : isEditingPlan
-                    ? "Save Changes"
-                    : "Create Plan"
-              }}
+            <button type="submit" :disabled="isSavingPlan" class="btn btn-sm px-4 fw-semibold admin-event-create-btn">
+              {{ isSavingPlan ? "Saving..." : isEditingPlan ? "Save Changes" : "Create Plan" }}
             </button>
           </div>
         </form>
@@ -967,37 +833,26 @@ onMounted(async () => {
       @click.self="
         planToDelete = null;
         subscriberToDelete = null;
-      ">
-      <div
-        class="card rounded-4 p-4 shadow-lg admin-modal-card admin-delete-modal-card">
+      "
+    >
+      <div class="card rounded-4 p-4 shadow-lg admin-modal-card admin-delete-modal-card">
         <h5 class="fw-bold mb-2 admin-event-title-text">Confirm Removal</h5>
 
-        <p
-          v-if="planToDelete"
-          class="small admin-event-dashboard-subtitle mb-3">
+        <p v-if="planToDelete" class="small admin-event-dashboard-subtitle mb-3">
           Are you sure you want to remove the
-          <strong class="text-white">{{
-            planToDelete.subscriptionType
-          }}</strong>
+          <strong class="text-white">{{ planToDelete.subscriptionType }}</strong>
           plan?
-          <span
-            v-if="getActiveSubscribersCount(planToDelete._id) > 0"
-            class="d-block text-warning mt-2">
+          <span v-if="getActiveSubscribersCount(planToDelete._id) > 0" class="d-block text-warning mt-2">
             ⚠️ Warning: This plan currently has
-            {{ getActiveSubscribersCount(planToDelete._id) }} active
-            subscriber(s). Consider setting its status to Inactive or Archived
-            instead.
+            {{ getActiveSubscribersCount(planToDelete._id) }} active subscriber(s). Consider setting its status to
+            Inactive or Archived instead.
           </span>
         </p>
 
-        <p
-          v-else-if="subscriberToDelete"
-          class="small admin-event-dashboard-subtitle mb-3">
+        <p v-else-if="subscriberToDelete" class="small admin-event-dashboard-subtitle mb-3">
           Are you sure you want to remove the subscription record for
           <strong class="text-white">{{
-            subscriberToDelete.fullName ||
-            subscriberToDelete.email ||
-            getSubUserId(subscriberToDelete)
+            subscriberToDelete.fullName || subscriberToDelete.email || getSubUserId(subscriberToDelete)
           }}</strong
           >?
         </p>
@@ -1009,15 +864,15 @@ onMounted(async () => {
             @click="
               planToDelete = null;
               subscriberToDelete = null;
-            ">
+            "
+          >
             Cancel
           </button>
           <button
             type="button"
             class="btn btn-sm px-3 admin-event-action-delete-btn"
-            @click="
-              planToDelete ? confirmDeletePlan() : confirmDeleteSubscriber()
-            ">
+            @click="planToDelete ? confirmDeletePlan() : confirmDeleteSubscriber()"
+          >
             Confirm Remove
           </button>
         </div>

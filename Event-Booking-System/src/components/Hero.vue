@@ -25,11 +25,7 @@ const formatEvent = (ev) => {
   const tickets = ev.tickets || [];
   const remainingTickets =
     ev.remainingTickets ??
-    tickets.reduce(
-      (sum, tier) =>
-        sum + (tier.seats || []).filter((s) => s.status === "available").length,
-      0
-    );
+    tickets.reduce((sum, tier) => sum + (tier.seats || []).filter((s) => s.status === "available").length, 0);
 
   return {
     ...ev,
@@ -38,11 +34,7 @@ const formatEvent = (ev) => {
     location: ev.location ?? ev.address,
     eventImage: ev.eventImage ?? ev.image,
     eventDescription: ev.eventDescription ?? ev.description,
-    dateBadge:
-      ev.dateBadge ??
-      dateObj
-        .toLocaleDateString("en-US", { month: "short", day: "2-digit" })
-        .toUpperCase(),
+    dateBadge: ev.dateBadge ?? dateObj.toLocaleDateString("en-US", { month: "short", day: "2-digit" }).toUpperCase(),
     timeFormatted:
       ev.timeFormatted ??
       `${dateObj.toLocaleTimeString("en-US", {
@@ -82,11 +74,11 @@ onMounted(fetchEvents);
       v-if="isLoading"
       class="hero-carousel-wrapper rounded-4 overflow-hidden"
       aria-busy="true"
-      aria-label="Loading featured events">
+      aria-label="Loading featured events"
+    >
       <div class="hero-slide bg-dark position-relative">
         <div class="hero-overlay"></div>
-        <div
-          class="hero-content position-relative z-2 p-4 p-md-5 w-100 placeholder-glow">
+        <div class="hero-content position-relative z-2 p-4 p-md-5 w-100 placeholder-glow">
           <div class="col-lg-8 col-xl-7">
             <!-- Badge Skeletons -->
             <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
@@ -123,7 +115,8 @@ onMounted(fetchEvents);
       :id="carouselId"
       class="carousel slide carousel-fade hero-carousel-wrapper rounded-4 overflow-hidden"
       data-bs-ride="carousel"
-      :data-bs-interval="interval">
+      :data-bs-interval="interval"
+    >
       <!-- Carousel Indicators -->
       <div class="carousel-indicators hero-indicators">
         <button
@@ -134,7 +127,8 @@ onMounted(fetchEvents);
           :data-bs-slide-to="index"
           :class="{ active: index === 0 }"
           :aria-current="index === 0 ? 'true' : undefined"
-          :aria-label="`Slide ${index + 1}`"></button>
+          :aria-label="`Slide ${index + 1}`"
+        ></button>
       </div>
       <!-- Carousel Slides -->
       <div class="carousel-inner">
@@ -142,10 +136,9 @@ onMounted(fetchEvents);
           v-for="(event, index) in featuredEvents"
           :key="event._id"
           class="carousel-item"
-          :class="{ active: index === 0 }">
-          <div
-            class="hero-slide"
-            :style="{ backgroundImage: `url(${event.eventImage})` }">
+          :class="{ active: index === 0 }"
+        >
+          <div class="hero-slide" :style="{ backgroundImage: `url(${event.eventImage})` }">
             <div class="hero-overlay"></div>
 
             <div class="hero-content position-relative z-2 p-4 p-md-5 w-100">
@@ -161,24 +154,14 @@ onMounted(fetchEvents);
                     class="hero-status-badge"
                     :class="{
                       'hero-status-urgent': event.remainingTickets <= 20,
-                    }">
-                    <i
-                      :class="
-                        event.remainingTickets === 0
-                          ? 'bi bi-x-circle-fill me-1'
-                          : 'bi bi-fire me-1'
-                      "></i>
-                    <template v-if="event.remainingTickets === 0"
-                      >Sold Out</template
-                    >
+                    }"
+                  >
+                    <i :class="event.remainingTickets === 0 ? 'bi bi-x-circle-fill me-1' : 'bi bi-fire me-1'"></i>
+                    <template v-if="event.remainingTickets === 0">Sold Out</template>
                     <template v-else-if="event.remainingTickets <= 20"
-                      >Low Stock &bull;
-                      {{ event.remainingTickets }} left</template
+                      >Low Stock &bull; {{ event.remainingTickets }} left</template
                     >
-                    <template v-else
-                      >Selling Fast &bull;
-                      {{ event.remainingTickets }} left</template
-                    >
+                    <template v-else>Selling Fast &bull; {{ event.remainingTickets }} left</template>
                   </span>
                 </div>
                 <!-- Title -->
@@ -186,8 +169,7 @@ onMounted(fetchEvents);
                   {{ event.eventName }}
                 </h1>
                 <!-- Venue & Time Meta -->
-                <div
-                  class="hero-meta d-flex flex-wrap align-items-center gap-3 mb-3">
+                <div class="hero-meta d-flex flex-wrap align-items-center gap-3 mb-3">
                   <span>
                     <i class="bi bi-geo-alt-fill me-1 hero-text-gold"></i>
                     {{ event.venueName }}, {{ event.location }}
@@ -205,23 +187,21 @@ onMounted(fetchEvents);
                 <!-- Action Buttons (Disabled if remainingTickets === 0) -->
                 <div class="d-flex flex-wrap align-items-center gap-3">
                   <router-link
-                    :to="
-                      event.remainingTickets === 0
-                        ? ''
-                        : { name: 'EventDetails', params: { id: event._id } }
-                    "
+                    :to="event.remainingTickets === 0 ? '' : { name: 'EventDetails', params: { id: event._id } }"
                     class="btn hero-btn-gold px-4 py-2"
                     :class="{ disabled: event.remainingTickets === 0 }"
                     :aria-disabled="event.remainingTickets === 0"
                     :tabindex="event.remainingTickets === 0 ? -1 : undefined"
-                    @click="event.remainingTickets === 0 && $event.preventDefault()">
+                    @click="event.remainingTickets === 0 && $event.preventDefault()"
+                  >
                     <i class="bi bi-ticket-perforated-fill me-2"></i>
                     Buy Tickets
                   </router-link>
 
                   <router-link
                     :to="{ name: 'EventDetails', params: { id: event._id } }"
-                    class="btn hero-btn-surface px-4 py-2">
+                    class="btn hero-btn-surface px-4 py-2"
+                  >
                     <i class="bi bi-compass me-2"></i>
                     Explore Details
                   </router-link>
@@ -237,7 +217,8 @@ onMounted(fetchEvents);
         type="button"
         :data-bs-target="`#${carouselId}`"
         data-bs-slide="prev"
-        aria-label="Previous slide">
+        aria-label="Previous slide"
+      >
         <span class="hero-btn-slider-ctrl">
           <i class="bi bi-chevron-left"></i>
         </span>
@@ -247,7 +228,8 @@ onMounted(fetchEvents);
         type="button"
         :data-bs-target="`#${carouselId}`"
         data-bs-slide="next"
-        aria-label="Next slide">
+        aria-label="Next slide"
+      >
         <span class="hero-btn-slider-ctrl">
           <i class="bi bi-chevron-right"></i>
         </span>
@@ -255,11 +237,8 @@ onMounted(fetchEvents);
     </div>
 
     <!-- 3. Empty State -->
-    <div
-      v-else
-      class="hero-carousel-wrapper rounded-4 overflow-hidden">
-      <div
-        class="hero-slide bg-dark d-flex align-items-center justify-content-center text-center">
+    <div v-else class="hero-carousel-wrapper rounded-4 overflow-hidden">
+      <div class="hero-slide bg-dark d-flex align-items-center justify-content-center text-center">
         <div class="hero-overlay"></div>
         <div class="hero-content position-relative z-2 p-4 p-md-5 col-lg-6">
           <div class="mb-3">
@@ -267,14 +246,10 @@ onMounted(fetchEvents);
           </div>
           <h2 class="hero-title h2 fw-bold mb-2">No Featured Events Yet</h2>
           <p class="hero-description mb-4">
-            We're currently lining up our next big shows and experiences. Check
-            back soon or refresh to see what's coming up.
+            We're currently lining up our next big shows and experiences. Check back soon or refresh to see what's
+            coming up.
           </p>
-          <button
-            v-if="!props.events.length"
-            type="button"
-            class="btn hero-btn-gold px-4 py-2"
-            @click="fetchEvents">
+          <button v-if="!props.events.length" type="button" class="btn hero-btn-gold px-4 py-2" @click="fetchEvents">
             <i class="bi bi-arrow-clockwise me-2"></i>
             Refresh Events
           </button>

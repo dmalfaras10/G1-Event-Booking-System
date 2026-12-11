@@ -37,8 +37,7 @@ const weekDays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 const monthNamesShort = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dayNamesShort = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80";
+const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80";
 
 // --- NORMALIZE MONGODB EVENT DOCUMENTS FOR UI ---
 const mapEventForUI = (ev) => {
@@ -65,8 +64,7 @@ const mapEventForUI = (ev) => {
     availableSeats += seats.filter((s) => s.status === "available").length;
   });
 
-  const allocatedPercent =
-    totalSeats > 0 ? Math.round(((totalSeats - availableSeats) / totalSeats) * 100) : 0;
+  const allocatedPercent = totalSeats > 0 ? Math.round(((totalSeats - availableSeats) / totalSeats) * 100) : 0;
 
   let availabilityStatus = "Available";
   if (ev.status === "Cancelled") {
@@ -111,9 +109,7 @@ const mapEventForUI = (ev) => {
 };
 
 const events = computed(() =>
-  rawEvents.value
-    .filter((ev) => String(ev.status || "").toLowerCase() === "upcoming")
-    .map(mapEventForUI)
+  rawEvents.value.filter((ev) => String(ev.status || "").toLowerCase() === "upcoming").map(mapEventForUI),
 );
 
 const priceCeiling = computed(() => {
@@ -132,8 +128,7 @@ const fetchEvents = async () => {
     maxPrice.value = priceCeiling.value;
   } catch (err) {
     loadError.value =
-      err.response?.data?.message ||
-      "Unable to load events right now. Please check your connection and try again.";
+      err.response?.data?.message || "Unable to load events right now. Please check your connection and try again.";
   } finally {
     isLoading.value = false;
   }
@@ -203,18 +198,11 @@ const displayedCalendars = computed(() => {
   const y1 = baseCalendarDate.value.getFullYear();
   const m1 = baseCalendarDate.value.getMonth();
   const rightDate = new Date(y1, m1 + 1, 1);
-  return [
-    buildCalendarMonth(y1, m1),
-    buildCalendarMonth(rightDate.getFullYear(), rightDate.getMonth()),
-  ];
+  return [buildCalendarMonth(y1, m1), buildCalendarMonth(rightDate.getFullYear(), rightDate.getMonth())];
 });
 
 const shiftCalendarMonths = (delta) => {
-  baseCalendarDate.value = new Date(
-    baseCalendarDate.value.getFullYear(),
-    baseCalendarDate.value.getMonth() + delta,
-    1
-  );
+  baseCalendarDate.value = new Date(baseCalendarDate.value.getFullYear(), baseCalendarDate.value.getMonth() + delta, 1);
 };
 
 const openDatePicker = () => {
@@ -243,8 +231,7 @@ const selectCalendarDay = (cell) => {
 };
 
 const isDaySelectedEndpoint = (cell) =>
-  cell.isCurrentMonth &&
-  (cell.iso === tempStartDate.value || cell.iso === tempEndDate.value);
+  cell.isCurrentMonth && (cell.iso === tempStartDate.value || cell.iso === tempEndDate.value);
 
 const isDayInRange = (cell) =>
   cell.isCurrentMonth &&
@@ -255,15 +242,13 @@ const isDayInRange = (cell) =>
 
 const tempRangeFooterText = computed(() => {
   if (!tempStartDate.value) return "No date range selected";
-  return `${formatToDDMMYYYY(tempStartDate.value)} ~ ${formatToDDMMYYYY(
-    tempEndDate.value || tempStartDate.value
-  )}`;
+  return `${formatToDDMMYYYY(tempStartDate.value)} ~ ${formatToDDMMYYYY(tempEndDate.value || tempStartDate.value)}`;
 });
 
 const appliedRangeInputText = computed(() => {
   if (!appliedStartDate.value) return "";
   return `${formatToDDMMYYYY(appliedStartDate.value)} ~ ${formatToDDMMYYYY(
-    appliedEndDate.value || appliedStartDate.value
+    appliedEndDate.value || appliedStartDate.value,
   )}`;
 });
 
@@ -305,18 +290,9 @@ onBeforeUnmount(() => {
 });
 
 // --- DYNAMIC FILTER OPTIONS ---
-const categories = computed(() => [
-  "All",
-  ...new Set(events.value.map((e) => e.eventCategory).filter(Boolean)),
-]);
-const locations = computed(() => [
-  "All",
-  ...new Set(events.value.map((e) => e.location).filter(Boolean)),
-]);
-const venues = computed(() => [
-  "All",
-  ...new Set(events.value.map((e) => e.venueName).filter(Boolean)),
-]);
+const categories = computed(() => ["All", ...new Set(events.value.map((e) => e.eventCategory).filter(Boolean))]);
+const locations = computed(() => ["All", ...new Set(events.value.map((e) => e.location).filter(Boolean))]);
+const venues = computed(() => ["All", ...new Set(events.value.map((e) => e.venueName).filter(Boolean))]);
 
 // --- FILTERED & SORTED EVENTS ---
 const filteredEvents = computed(() => {
@@ -331,27 +307,16 @@ const filteredEvents = computed(() => {
         evt.location.toLowerCase().includes(q) ||
         evt.eventCategory.toLowerCase().includes(q);
 
-      const matchesCategory =
-        selectedCategory.value === "All" || evt.eventCategory === selectedCategory.value;
-      const matchesLocation =
-        selectedLocation.value === "All" || evt.location === selectedLocation.value;
-      const matchesVenue =
-        selectedVenue.value === "All" || evt.venueName === selectedVenue.value;
+      const matchesCategory = selectedCategory.value === "All" || evt.eventCategory === selectedCategory.value;
+      const matchesLocation = selectedLocation.value === "All" || evt.location === selectedLocation.value;
+      const matchesVenue = selectedVenue.value === "All" || evt.venueName === selectedVenue.value;
       const matchesPrice = evt.startingPrice <= maxPrice.value;
 
       const matchesDateRange =
         !appliedStartDate.value ||
-        (evt.isoDate >= appliedStartDate.value &&
-          evt.isoDate <= (appliedEndDate.value || appliedStartDate.value));
+        (evt.isoDate >= appliedStartDate.value && evt.isoDate <= (appliedEndDate.value || appliedStartDate.value));
 
-      return (
-        matchesSearch &&
-        matchesCategory &&
-        matchesLocation &&
-        matchesVenue &&
-        matchesPrice &&
-        matchesDateRange
-      );
+      return matchesSearch && matchesCategory && matchesLocation && matchesVenue && matchesPrice && matchesDateRange;
     })
     .sort((a, b) => {
       if (sortBy.value === "price-asc") return a.startingPrice - b.startingPrice;
@@ -423,12 +388,14 @@ const goToEventDetails = (eventId) => {
               v-model="searchQuery"
               type="text"
               class="form-control bg-transparent border-0 text-white shadow-none"
-              placeholder="Search by event, artist, venue, city, or category..." />
+              placeholder="Search by event, artist, venue, city, or category..."
+            />
             <button
               v-if="searchQuery"
               class="btn btn-link text-secondary-light text-decoration-none"
               type="button"
-              @click="searchQuery = ''">
+              @click="searchQuery = ''"
+            >
               <i class="bi bi-x-lg"></i>
             </button>
           </div>
@@ -438,7 +405,9 @@ const goToEventDetails = (eventId) => {
 
     <!-- 2. CATEGORY PILLS, DATE RANGE PICKER & FILTERS -->
     <section class="filter-panel rounded-4 p-3 p-md-4 mb-4">
-      <div class="d-flex flex-column flex-xl-row align-items-xl-center justify-content-between gap-3 pb-3 border-bottom border-secondary border-opacity-25">
+      <div
+        class="d-flex flex-column flex-xl-row align-items-xl-center justify-content-between gap-3 pb-3 border-bottom border-secondary border-opacity-25"
+      >
         <div class="d-flex flex-wrap gap-2">
           <button
             v-for="cat in categories"
@@ -446,7 +415,8 @@ const goToEventDetails = (eventId) => {
             type="button"
             class="btn btn-sm rounded-pill px-3 py-2 fw-semibold"
             :class="selectedCategory === cat ? 'btn-login' : 'btn-register'"
-            @click="selectedCategory = cat">
+            @click="selectedCategory = cat"
+          >
             {{ cat }}
           </button>
         </div>
@@ -457,7 +427,8 @@ const goToEventDetails = (eventId) => {
             <div
               class="input-group input-group-sm date-range-trigger"
               :class="{ active: isDatePickerOpen || appliedStartDate }"
-              @click="openDatePicker">
+              @click="openDatePicker"
+            >
               <span class="input-group-text date-trigger-icon">
                 <i class="bi bi-calendar3"></i>
               </span>
@@ -466,7 +437,8 @@ const goToEventDetails = (eventId) => {
                 readonly
                 class="form-control date-trigger-input shadow-none"
                 placeholder="Select date range"
-                :value="appliedRangeInputText" />
+                :value="appliedRangeInputText"
+              />
             </div>
 
             <div v-if="isDatePickerOpen" class="date-range-popover rounded-3 shadow-lg p-3">
@@ -474,14 +446,16 @@ const goToEventDetails = (eventId) => {
                 type="button"
                 class="btn btn-sm cal-nav-btn cal-nav-prev"
                 @click.stop="shiftCalendarMonths(-1)"
-                aria-label="Previous month">
+                aria-label="Previous month"
+              >
                 <i class="bi bi-chevron-left"></i>
               </button>
               <button
                 type="button"
                 class="btn btn-sm cal-nav-btn cal-nav-next"
                 @click.stop="shiftCalendarMonths(1)"
-                aria-label="Next month">
+                aria-label="Next month"
+              >
                 <i class="bi bi-chevron-right"></i>
               </button>
 
@@ -491,10 +465,7 @@ const goToEventDetails = (eventId) => {
                     {{ cal.title }}
                   </div>
                   <div class="cal-grid cal-weekdays mb-1">
-                    <span
-                      v-for="wd in weekDays"
-                      :key="wd"
-                      class="text-center fw-bold small text-secondary-light">
+                    <span v-for="wd in weekDays" :key="wd" class="text-center fw-bold small text-secondary-light">
                       {{ wd }}
                     </span>
                   </div>
@@ -511,25 +482,24 @@ const goToEventDetails = (eventId) => {
                         'cal-day-in-range': isDayInRange(cell),
                       }"
                       :disabled="!cell.isCurrentMonth || cell.isPast"
-                      @click.stop="selectCalendarDay(cell)">
+                      @click.stop="selectCalendarDay(cell)"
+                    >
                       {{ cell.dayNumber }}
                     </button>
                   </div>
                 </div>
               </div>
 
-              <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 pt-3 mt-3 border-top border-secondary border-opacity-25">
+              <div
+                class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 pt-3 mt-3 border-top border-secondary border-opacity-25"
+              >
                 <span class="small fw-semibold text-warning">{{ tempRangeFooterText }}</span>
                 <div class="d-flex align-items-center gap-2 justify-content-end">
-                  <button type="button" class="btn btn-sm btn-register px-3" @click.stop="clearDateRange">
-                    Clear
-                  </button>
+                  <button type="button" class="btn btn-sm btn-register px-3" @click.stop="clearDateRange">Clear</button>
                   <button type="button" class="btn btn-sm btn-cancel-range px-3" @click.stop="cancelDateRange">
                     Cancel
                   </button>
-                  <button type="button" class="btn btn-sm btn-login px-3" @click.stop="applyDateRange">
-                    Apply
-                  </button>
+                  <button type="button" class="btn btn-sm btn-login px-3" @click.stop="applyDateRange">Apply</button>
                 </div>
               </div>
             </div>
@@ -542,7 +512,8 @@ const goToEventDetails = (eventId) => {
               class="btn btn-sm px-2.5"
               :class="viewMode === 'grid' ? 'btn-login' : 'btn-register'"
               @click="viewMode = 'grid'"
-              title="Grid View">
+              title="Grid View"
+            >
               <i class="bi bi-grid-fill"></i>
             </button>
             <button
@@ -550,7 +521,8 @@ const goToEventDetails = (eventId) => {
               class="btn btn-sm px-2.5"
               :class="viewMode === 'agenda' ? 'btn-login' : 'btn-register'"
               @click="viewMode = 'agenda'"
-              title="List View">
+              title="List View"
+            >
               <i class="bi bi-list-ul"></i>
             </button>
           </div>
@@ -583,9 +555,7 @@ const goToEventDetails = (eventId) => {
 
         <div class="col-12 col-md-3">
           <div class="d-flex justify-content-between small mb-1">
-            <span class="text-secondary-light">
-              <i class="bi bi-tag text-warning me-1"></i>Max Price
-            </span>
+            <span class="text-secondary-light"> <i class="bi bi-tag text-warning me-1"></i>Max Price </span>
             <span class="fw-bold text-warning">{{ formatPrice(maxPrice) }}</span>
           </div>
           <input
@@ -594,7 +564,8 @@ const goToEventDetails = (eventId) => {
             class="form-range gold-range"
             min="0"
             :max="priceCeiling"
-            step="500" />
+            step="500"
+          />
         </div>
 
         <div class="col-12 col-md-3">
@@ -635,8 +606,7 @@ const goToEventDetails = (eventId) => {
     <template v-else>
       <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <span class="small text-secondary-light">
-          Showing <strong class="text-white">{{ filteredEvents.length }}</strong> of
-          {{ events.length }} curated events
+          Showing <strong class="text-white">{{ filteredEvents.length }}</strong> of {{ events.length }} curated events
         </span>
         <button type="button" class="btn btn-register btn-sm py-1 px-3" @click="resetFilters">
           <i class="bi bi-arrow-counterclockwise me-1"></i>Reset All Filters
@@ -649,21 +619,14 @@ const goToEventDetails = (eventId) => {
           <div v-for="event in filteredEvents" :key="event._id" class="col-md-6 col-lg-4">
             <div class="card event-card h-100 rounded-4 overflow-hidden">
               <div class="position-relative" role="button" @click="goToEventDetails(event._id)">
-                <img
-                  :src="event.eventImage"
-                  class="card-img-top event-card-img"
-                  :alt="event.eventName" />
+                <img :src="event.eventImage" class="card-img-top event-card-img" :alt="event.eventName" />
 
-                <span
-                  class="availability-badge"
-                  :class="getAvailabilityBadgeClass(event.availabilityStatus)">
+                <span class="availability-badge" :class="getAvailabilityBadgeClass(event.availabilityStatus)">
                   <i class="bi bi-circle-fill me-1 extra-small"></i>
                   {{ event.availabilityStatus }}
                 </span>
 
-                <span class="event-date-badge">
-                  <i class="bi bi-calendar3 me-1"></i>{{ event.dateBadge }}
-                </span>
+                <span class="event-date-badge"> <i class="bi bi-calendar3 me-1"></i>{{ event.dateBadge }} </span>
 
                 <div class="card-promo-overlay px-3 py-1 d-flex justify-content-between align-items-center">
                   <span class="extra-small fw-semibold text-warning text-truncate me-2">
@@ -681,10 +644,7 @@ const goToEventDetails = (eventId) => {
                   <span class="extra-small text-secondary-light">{{ event.status }}</span>
                 </div>
 
-                <h5
-                  class="card-title fw-bold mb-1"
-                  style="cursor: pointer"
-                  @click="goToEventDetails(event._id)">
+                <h5 class="card-title fw-bold mb-1" style="cursor: pointer" @click="goToEventDetails(event._id)">
                   {{ event.eventName }}
                 </h5>
                 <p class="small text-warning mb-2 fw-medium">
@@ -718,11 +678,14 @@ const goToEventDetails = (eventId) => {
                     <div
                       class="progress-bar gold-progress-bar"
                       role="progressbar"
-                      :style="{ width: event.allocatedPercent + '%' }"></div>
+                      :style="{ width: event.allocatedPercent + '%' }"
+                    ></div>
                   </div>
                 </div>
 
-                <div class="mt-auto d-flex justify-content-between align-items-center pt-3 border-top border-secondary border-opacity-25">
+                <div
+                  class="mt-auto d-flex justify-content-between align-items-center pt-3 border-top border-secondary border-opacity-25"
+                >
                   <div>
                     <small class="d-block card-starting-text">Starting at</small>
                     <span class="fw-bold card-price">{{ formatPrice(event.startingPrice) }}</span>
@@ -736,14 +699,16 @@ const goToEventDetails = (eventId) => {
                         ? 'btn-register'
                         : 'btn-login'
                     "
-                    @click="goToEventDetails(event._id)">
+                    @click="goToEventDetails(event._id)"
+                  >
                     <i
                       class="bi me-1"
                       :class="
                         event.availabilityStatus === 'Sold Out' || event.availabilityStatus === 'Cancelled'
                           ? 'bi-eye'
                           : 'bi-ticket-perforated'
-                      "></i>
+                      "
+                    ></i>
                     {{
                       event.availabilityStatus === "Sold Out"
                         ? "View Details"
@@ -765,9 +730,12 @@ const goToEventDetails = (eventId) => {
           <div
             v-for="event in filteredEvents"
             :key="event._id"
-            class="agenda-row rounded-4 p-3 p-md-4 d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+            class="agenda-row rounded-4 p-3 p-md-4 d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3"
+          >
             <div class="d-flex align-items-center gap-3">
-              <div class="agenda-date-box rounded-3 text-center d-flex flex-column justify-content-center flex-shrink-0">
+              <div
+                class="agenda-date-box rounded-3 text-center d-flex flex-column justify-content-center flex-shrink-0"
+              >
                 <span class="extra-small fw-bold text-warning text-uppercase">{{ event.dayOfWeek }}</span>
                 <span class="fs-4 fw-bold text-white lh-1 my-1">{{ event.dayNumber }}</span>
                 <span class="extra-small text-secondary-light">{{ event.monthShort }}</span>
@@ -776,7 +744,8 @@ const goToEventDetails = (eventId) => {
               <img
                 :src="event.eventImage"
                 :alt="event.eventName"
-                class="agenda-thumb rounded-3 d-none d-sm-block flex-shrink-0" />
+                class="agenda-thumb rounded-3 d-none d-sm-block flex-shrink-0"
+              />
 
               <div>
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
@@ -786,14 +755,12 @@ const goToEventDetails = (eventId) => {
                   <span class="event-category">{{ event.eventCategory }}</span>
                   <span
                     class="availability-badge position-static py-0 px-2"
-                    :class="getAvailabilityBadgeClass(event.availabilityStatus)">
+                    :class="getAvailabilityBadgeClass(event.availabilityStatus)"
+                  >
                     {{ event.availabilityStatus }}
                   </span>
                 </div>
-                <h5
-                  class="fw-bold text-white mb-1"
-                  style="cursor: pointer"
-                  @click="goToEventDetails(event._id)">
+                <h5 class="fw-bold text-white mb-1" style="cursor: pointer" @click="goToEventDetails(event._id)">
                   {{ event.eventName }}
                 </h5>
                 <p class="small text-secondary-light mb-0">
@@ -803,7 +770,9 @@ const goToEventDetails = (eventId) => {
               </div>
             </div>
 
-            <div class="d-flex flex-wrap align-items-center justify-content-between justify-content-lg-end gap-4 pt-2 pt-lg-0 border-top border-lg-0 border-secondary border-opacity-25">
+            <div
+              class="d-flex flex-wrap align-items-center justify-content-between justify-content-lg-end gap-4 pt-2 pt-lg-0 border-top border-lg-0 border-secondary border-opacity-25"
+            >
               <div class="text-lg-end">
                 <span class="d-block extra-small text-secondary-light">{{ event.promoBanner }}</span>
                 <span class="small fw-semibold text-white">
@@ -820,7 +789,8 @@ const goToEventDetails = (eventId) => {
                 type="button"
                 class="btn btn-sm px-3 py-2"
                 :class="event.availabilityStatus === 'Sold Out' ? 'btn-register' : 'btn-login'"
-                @click="goToEventDetails(event._id)">
+                @click="goToEventDetails(event._id)"
+              >
                 <i class="bi bi-ticket-perforated me-1"></i>
                 {{ event.availabilityStatus === "Sold Out" ? "View Details" : "Select Seats" }}
               </button>
@@ -842,11 +812,7 @@ const goToEventDetails = (eventId) => {
               : "No events match your current search or selected filters. Try clearing your filters or adjusting your date range."
           }}
         </p>
-        <button
-          v-if="events.length > 0"
-          type="button"
-          class="btn btn-login px-4 py-2"
-          @click="resetFilters">
+        <button v-if="events.length > 0" type="button" class="btn btn-login px-4 py-2" @click="resetFilters">
           <i class="bi bi-arrow-counterclockwise me-1"></i>Clear Filters &amp; View All
         </button>
       </section>
@@ -854,17 +820,16 @@ const goToEventDetails = (eventId) => {
 
     <!-- 5. VIP MEMBERSHIP PROMO BANNER -->
     <section class="py-3">
-      <div class="card event-card p-4 p-md-5 rounded-4 border-warning border-opacity-50 position-relative overflow-hidden">
+      <div
+        class="card event-card p-4 p-md-5 rounded-4 border-warning border-opacity-50 position-relative overflow-hidden"
+      >
         <div class="row align-items-center g-4">
           <div class="col-lg-8">
-            <span class="hero-badge mb-2 d-inline-block">
-              <i class="bi bi-gem me-1"></i>VIP Membership Perks
-            </span>
-            <h3 class="fw-bold text-white mt-1 mb-2">
-              Unlock Bronze, Silver &amp; Gold Presale Privileges
-            </h3>
+            <span class="hero-badge mb-2 d-inline-block"> <i class="bi bi-gem me-1"></i>VIP Membership Perks </span>
+            <h3 class="fw-bold text-white mt-1 mb-2">Unlock Bronze, Silver &amp; Gold Presale Privileges</h3>
             <p class="text-secondary-light small mb-3">
-              Subscribe to a G-ONE Membership tier to enjoy automatic ticket discounts at checkout, priority 48-hour presale access, and complimentary lounge hospitality on featured shows.
+              Subscribe to a G-ONE Membership tier to enjoy automatic ticket discounts at checkout, priority 48-hour
+              presale access, and complimentary lounge hospitality on featured shows.
             </p>
           </div>
           <div class="col-lg-4 text-lg-end">
@@ -1121,7 +1086,10 @@ const goToEventDetails = (eventId) => {
 .event-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .event-card:hover {

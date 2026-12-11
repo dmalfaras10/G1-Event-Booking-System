@@ -20,11 +20,9 @@ import AboutContactPage from "./pages/AboutContactPage.vue";
 import UserProfile from "./pages/UserProfile.vue";
 import BookingHistory from "./pages/MyTicket.vue";
 import VipPage from "./pages/Vip.vue";
-// Admin Side
 import AdminEventListing from "./pages/AdminEventListing.vue";
 import AdminUserBookings from "./pages/AdminUserBookings.vue";
 import AdminSubscriptionsPage from "./pages/AdminSubscriptionsPage.vue";
-
 
 const routes = [
   { path: "/", name: "home", component: HomePage },

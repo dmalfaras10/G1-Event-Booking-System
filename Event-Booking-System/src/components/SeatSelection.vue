@@ -1,28 +1,23 @@
 <template>
   <Teleport to="body">
     <div class="seat-overlay" @click.self="!submitting && emit('close')">
-      <div
-        class="seat-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Seat selection">
+      <div class="seat-modal" role="dialog" aria-modal="true" aria-label="Seat selection">
         <button
           type="button"
           class="modal-close"
           aria-label="Close seat selection"
           :disabled="submitting"
-          @click="emit('close')">
+          @click="emit('close')"
+        >
           <i class="bi bi-x-lg"></i>
         </button>
 
         <div class="modal-body">
-          <span class="modal-kicker">
-            <i class="bi bi-ticket-perforated"></i> Seat Selection
-          </span>
+          <span class="modal-kicker"> <i class="bi bi-ticket-perforated"></i> Seat Selection </span>
           <h2 class="modal-title">Choose Your Seats</h2>
           <p class="modal-sub">
-            {{ eventName }}<template v-if="tier?.name"> · {{ tier.name }}</template>
-            — pick {{ qty }} {{ qty === 1 ? "seat" : "seats" }} in your section on the map below.
+            {{ eventName }}<template v-if="tier?.name"> · {{ tier.name }}</template> — pick {{ qty }}
+            {{ qty === 1 ? "seat" : "seats" }} in your section on the map below.
           </p>
 
           <div class="seat-context">
@@ -48,16 +43,14 @@
                   class="seat-section"
                   :class="{ 'section-mine': section.mine }"
                   :style="{ '--tier-color': section.color }"
-                  :aria-label="section.name + ' section'">
+                  :aria-label="section.name + ' section'"
+                >
                   <div class="section-header">
                     <span class="section-name">{{ section.name }}</span>
                     <span class="section-meta">{{ section.seatSection }}</span>
                   </div>
 
-                  <div
-                    v-for="row in section.rows"
-                    :key="row.key"
-                    class="seat-row">
+                  <div v-for="row in section.rows" :key="row.key" class="seat-row">
                     <span class="row-label">{{ row.label }}</span>
                     <div class="row-seats">
                       <button
@@ -71,21 +64,15 @@
                           'seat-selected': isSelected(seat),
                           'seat-aisle': seat.aisle,
                           'seat-locked': !section.mine,
-                          'seat-dimmed':
-                            section.mine &&
-                            !seat.taken &&
-                            !isSelected(seat) &&
-                            selected.length >= qty,
+                          'seat-dimmed': section.mine && !seat.taken && !isSelected(seat) && selected.length >= qty,
                         }"
                         :disabled="
-                          submitting ||
-                          seat.taken ||
-                          !section.mine ||
-                          (selected.length >= qty && !isSelected(seat))
+                          submitting || seat.taken || !section.mine || (selected.length >= qty && !isSelected(seat))
                         "
                         :aria-pressed="isSelected(seat)"
                         :title="seatTooltip(seat, section.mine)"
-                        @click="toggle(seat)">
+                        @click="toggle(seat)"
+                      >
                         <span v-if="isSelected(seat)" class="seat-check">
                           <i class="bi bi-check-lg"></i>
                         </span>
@@ -98,21 +85,11 @@
               </div>
 
               <div class="map-legend">
-                <span class="legend-item">
-                  <span class="legend-swatch swatch-free"></span> Available
-                </span>
-                <span class="legend-item">
-                  <span class="legend-swatch swatch-hold"></span> Held
-                </span>
-                <span class="legend-item">
-                  <span class="legend-swatch swatch-taken"></span> Taken / Blocked
-                </span>
-                <span class="legend-item">
-                  <span class="legend-swatch swatch-locked"></span> Other Tier
-                </span>
-                <span class="legend-item">
-                  <span class="legend-swatch swatch-picked"></span> Your Seats
-                </span>
+                <span class="legend-item"> <span class="legend-swatch swatch-free"></span> Available </span>
+                <span class="legend-item"> <span class="legend-swatch swatch-hold"></span> Held </span>
+                <span class="legend-item"> <span class="legend-swatch swatch-taken"></span> Taken / Blocked </span>
+                <span class="legend-item"> <span class="legend-swatch swatch-locked"></span> Other Tier </span>
+                <span class="legend-item"> <span class="legend-swatch swatch-picked"></span> Your Seats </span>
               </div>
             </div>
 
@@ -143,14 +120,11 @@
                 type="button"
                 class="btn-ghost"
                 :disabled="submitting || selected.length === 0"
-                @click="clearSelection">
+                @click="clearSelection"
+              >
                 Clear
               </button>
-              <button
-                type="button"
-                class="btn-pay"
-                :disabled="submitting || selected.length !== qty"
-                @click="confirm">
+              <button type="button" class="btn-pay" :disabled="submitting || selected.length !== qty" @click="confirm">
                 <template v-if="submitting">Locking Seats…</template>
                 <template v-else>Confirm Seats <i class="bi bi-arrow-right"></i></template>
               </button>
@@ -183,9 +157,7 @@ const MAX_SEATS_PER_VISUAL_ROW = 12;
 
 // Render real MongoDB seats grouped by seatRow, chunked cleanly for display
 const sections = computed(() => {
-  const sortedByPrice = [...(props.tiers || [])].sort(
-    (a, b) => (Number(b.price) || 0) - (Number(a.price) || 0)
-  );
+  const sortedByPrice = [...(props.tiers || [])].sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
 
   return sortedByPrice.map((t, index) => {
     const mine = !!props.tier && t.id === props.tier.id;
@@ -201,9 +173,7 @@ const sections = computed(() => {
 
     const rows = [];
     grouped.forEach((rowSeatList, rowLabel) => {
-      const ordered = [...rowSeatList].sort(
-        (a, b) => (Number(a.seatNumber) || 0) - (Number(b.seatNumber) || 0)
-      );
+      const ordered = [...rowSeatList].sort((a, b) => (Number(a.seatNumber) || 0) - (Number(b.seatNumber) || 0));
 
       // Split very wide rows into visual lines of at most 12 seats
       for (let i = 0; i < ordered.length; i += MAX_SEATS_PER_VISUAL_ROW) {
@@ -238,9 +208,7 @@ const sections = computed(() => {
   });
 });
 
-const flatSeats = computed(() =>
-  sections.value.flatMap((section) => section.rows.flatMap((row) => row.seats))
-);
+const flatSeats = computed(() => sections.value.flatMap((section) => section.rows.flatMap((row) => row.seats)));
 const mySection = computed(() => sections.value.find((section) => section.mine));
 const soldOut = computed(() => !mySection.value || mySection.value.capacity === 0);
 
@@ -250,18 +218,14 @@ const selected = ref([]);
 watch(
   [() => props.initialSeats, flatSeats],
   () => {
-    const allowed = new Set(
-      flatSeats.value.filter((s) => s.mine && !s.taken).map((s) => s.code)
-    );
+    const allowed = new Set(flatSeats.value.filter((s) => s.mine && !s.taken).map((s) => s.code));
     if (selected.value.length === 0 && props.initialSeats.length > 0) {
-      selected.value = props.initialSeats
-        .filter((code) => allowed.has(code))
-        .slice(0, props.qty);
+      selected.value = props.initialSeats.filter((code) => allowed.has(code)).slice(0, props.qty);
     } else {
       selected.value = selected.value.filter((code) => allowed.has(code));
     }
   },
-  { immediate: true }
+  { immediate: true },
 );
 
 const selectedCodes = computed(() => selected.value);

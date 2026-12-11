@@ -6,16 +6,9 @@ defineProps({
   filteredEventsLength: { type: Number, required: true },
 });
 
-defineEmits([
-  "page-change",
-  "open-seat-map",
-  "edit-event",
-  "confirm-delete",
-  "reset-filters",
-]);
+defineEmits(["page-change", "open-seat-map", "edit-event", "confirm-delete", "reset-filters"]);
 
-const truncateText = (text, length) =>
-  !text ? "" : text.length > length ? text.substring(0, length) + "..." : text;
+const truncateText = (text, length) => (!text ? "" : text.length > length ? text.substring(0, length) + "..." : text);
 const formatDateOnly = (dateString) =>
   !dateString
     ? ""
@@ -56,12 +49,9 @@ const getTicketLocation = (ticket) => {
   return section ? `📍 ${section}` : "";
 };
 
-const countAvailableSeats = (seats) =>
-  seats ? seats.filter((s) => s.status === "available").length : 0;
+const countAvailableSeats = (seats) => (seats ? seats.filter((s) => s.status === "available").length : 0);
 const getTotalSeatsCount = (tickets) =>
-  tickets
-    ? tickets.reduce((sum, t) => sum + (t.seats ? t.seats.length : 0), 0)
-    : 0;
+  tickets ? tickets.reduce((sum, t) => sum + (t.seats ? t.seats.length : 0), 0) : 0;
 
 const getEventSeatStats = (event) => {
   let available = 0,
@@ -82,11 +72,9 @@ const getEventSeatStats = (event) => {
   <div>
     <!-- Event Table List (Read) -->
     <div v-if="events.length > 0">
-      <div
-        class="card rounded-4 overflow-hidden shadow-lg admin-event-table-container-card mb-3">
+      <div class="card rounded-4 overflow-hidden shadow-lg admin-event-table-container-card mb-3">
         <div class="table-responsive mb-0">
-          <table
-            class="table table-hover align-middle mb-0 admin-event-custom-table">
+          <table class="table table-hover align-middle mb-0 admin-event-custom-table">
             <thead>
               <tr class="text-uppercase fs-7 admin-event-table-header-tr">
                 <th class="py-3 px-3 ps-4">Event & Status</th>
@@ -98,37 +86,23 @@ const getEventSeatStats = (event) => {
               </tr>
             </thead>
             <tbody>
-              <tr
-                v-for="event in events"
-                :key="event.id"
-                class="admin-event-table-body-tr">
+              <tr v-for="event in events" :key="event.id" class="admin-event-table-body-tr">
                 <!-- Event Image, Name, Status & Description -->
                 <td class="py-3 px-3 ps-4">
                   <div class="d-flex align-items-start gap-3">
                     <img
-                      :src="
-                        event.image ||
-                        'https://placehold.co/120x120/1c1c1f/f3c64f?text=Event'
-                      "
+                      :src="event.image || 'https://placehold.co/120x120/1c1c1f/f3c64f?text=Event'"
                       :alt="event.name"
-                      class="rounded-2 object-fit-cover admin-event-thumbnail" />
+                      class="rounded-2 object-fit-cover admin-event-thumbnail"
+                    />
                     <div>
-                      <div
-                        class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                        <span class="fw-semibold admin-event-title-text">{{
-                          event.name
-                        }}</span>
-                        <span
-                          :class="[
-                            'badge fs-8 text-uppercase fw-bold',
-                            getStatusBadgeClass(event.status),
-                          ]">
+                      <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                        <span class="fw-semibold admin-event-title-text">{{ event.name }}</span>
+                        <span :class="['badge fs-8 text-uppercase fw-bold', getStatusBadgeClass(event.status)]">
                           {{ event.status }}
                         </span>
                       </div>
-                      <p
-                        class="small mb-0 text-truncate-2 lh-sm admin-event-desc-text"
-                        :title="event.description">
+                      <p class="small mb-0 text-truncate-2 lh-sm admin-event-desc-text" :title="event.description">
                         {{ truncateText(event.description, 45) }}
                       </p>
                     </div>
@@ -140,14 +114,14 @@ const getEventSeatStats = (event) => {
                   <div class="fw-medium mb-1 admin-event-title-text">
                     {{ event.artist }}
                   </div>
-                  <span
-                    class="badge fw-normal small px-2 py-1 mb-1 admin-event-category-badge-style">
+                  <span class="badge fw-normal small px-2 py-1 mb-1 admin-event-category-badge-style">
                     {{ event.category }}
                   </span>
                   <p
                     v-if="event.artistDescription"
                     class="small mb-0 text-truncate-2 lh-sm admin-event-desc-text"
-                    :title="event.artistDescription">
+                    :title="event.artistDescription"
+                  >
                     {{ truncateText(event.artistDescription, 45) }}
                   </p>
                 </td>
@@ -167,17 +141,13 @@ const getEventSeatStats = (event) => {
                   <div class="fw-medium admin-event-title-text">
                     {{ event.venueName }}
                   </div>
-                  <div
-                    class="small text-truncate admin-event-venue-address-text">
+                  <div class="small text-truncate admin-event-venue-address-text">
                     {{ event.address }}
                   </div>
                   <div class="small mt-1 pt-1 admin-event-capacity-footer-box">
                     Capacity:
-                    <strong class="admin-event-title-text">{{
-                      event.venueCapacity || 0
-                    }}</strong>
-                    <span
-                      class="fw-medium ms-1 admin-event-capacity-allocated-text"
+                    <strong class="admin-event-title-text">{{ event.venueCapacity || 0 }}</strong>
+                    <span class="fw-medium ms-1 admin-event-capacity-allocated-text"
                       >({{ getTotalSeatsCount(event.tickets) }} allocated)</span
                     >
                   </div>
@@ -189,43 +159,34 @@ const getEventSeatStats = (event) => {
                     <div
                       v-for="(ticket, idx) in event.tickets"
                       :key="idx"
-                      class="p-2 rounded-3 d-flex flex-column gap-1 admin-event-ticket-tier-inner-card">
-                      <div
-                        class="d-flex justify-content-between align-items-center">
-                        <span
-                          class="fw-semibold small admin-event-title-text"
-                          >{{ ticket.ticketType }}</span
-                        >
-                        <span
-                          v-if="getTicketLocation(ticket)"
-                          class="small admin-event-dashboard-subtitle"
-                          >{{ getTicketLocation(ticket) }}</span
-                        >
+                      class="p-2 rounded-3 d-flex flex-column gap-1 admin-event-ticket-tier-inner-card"
+                    >
+                      <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold small admin-event-title-text">{{ ticket.ticketType }}</span>
+                        <span v-if="getTicketLocation(ticket)" class="small admin-event-dashboard-subtitle">{{
+                          getTicketLocation(ticket)
+                        }}</span>
                       </div>
                       <div
-                        v-if="
-                          ticket.ticketDescription ||
-                          (ticket.ticketPerks && ticket.ticketPerks.length)
-                        "
-                        class="small admin-event-dashboard-subtitle">
-                        <p
-                          v-if="ticket.ticketDescription"
-                          class="mb-1 fst-italic lh-sm">
+                        v-if="ticket.ticketDescription || (ticket.ticketPerks && ticket.ticketPerks.length)"
+                        class="small admin-event-dashboard-subtitle"
+                      >
+                        <p v-if="ticket.ticketDescription" class="mb-1 fst-italic lh-sm">
                           {{ ticket.ticketDescription }}
                         </p>
-                        <div
-                          v-if="ticket.ticketPerks && ticket.ticketPerks.length"
-                          class="d-flex flex-wrap gap-1">
+                        <div v-if="ticket.ticketPerks && ticket.ticketPerks.length" class="d-flex flex-wrap gap-1">
                           <span
                             v-for="(perk, pIdx) in ticket.ticketPerks"
                             :key="pIdx"
-                            class="badge fw-normal small admin-event-custom-magenta-badge">
+                            class="badge fw-normal small admin-event-custom-magenta-badge"
+                          >
                             ✨ {{ perk }}
                           </span>
                         </div>
                       </div>
                       <div
-                        class="d-flex justify-content-between align-items-center pt-1 small mt-1 admin-event-ticket-card-bottom-border">
+                        class="d-flex justify-content-between align-items-center pt-1 small mt-1 admin-event-ticket-card-bottom-border"
+                      >
                         <strong class="admin-event-title-text"
                           >₱{{
                             Number(ticket.price).toLocaleString(undefined, {
@@ -235,16 +196,12 @@ const getEventSeatStats = (event) => {
                           }}</strong
                         >
                         <span class="fs-8 admin-event-dashboard-subtitle"
-                          >{{ countAvailableSeats(ticket.seats) }}/{{
-                            ticket.seats.length
-                          }}
-                          avail</span
+                          >{{ countAvailableSeats(ticket.seats) }}/{{ ticket.seats.length }} avail</span
                         >
                       </div>
                     </div>
                   </div>
-                  <div
-                    class="small d-flex align-items-center gap-2 flex-wrap admin-event-dashboard-subtitle">
+                  <div class="small d-flex align-items-center gap-2 flex-wrap admin-event-dashboard-subtitle">
                     <span class="admin-event-stat-available fw-medium"
                       >{{ getEventSeatStats(event).available }} Avail</span
                     >
@@ -253,30 +210,29 @@ const getEventSeatStats = (event) => {
                       >{{ getEventSeatStats(event).hold }} Hold</span
                     >
                     •
-                    <span class="admin-event-stat-sold fw-medium"
-                      >{{ getEventSeatStats(event).sold }} Sold</span
-                    >
+                    <span class="admin-event-stat-sold fw-medium">{{ getEventSeatStats(event).sold }} Sold</span>
                   </div>
                 </td>
 
                 <!-- CRUD & Seat Map Actions -->
                 <td class="py-3 px-3 pe-4 text-center">
-                  <div
-                    class="d-flex flex-column gap-2 align-items-center mx-auto"
-                    style="width: 100px">
+                  <div class="d-flex flex-column gap-2 align-items-center mx-auto" style="width: 100px">
                     <button
                       class="btn btn-sm w-100 py-1 fs-8 admin-event-action-seatmap-btn"
-                      @click="$emit('open-seat-map', event)">
+                      @click="$emit('open-seat-map', event)"
+                    >
                       Seat Map
                     </button>
                     <button
                       class="btn btn-sm w-100 py-1 fs-8 admin-event-action-edit-btn"
-                      @click="$emit('edit-event', event)">
+                      @click="$emit('edit-event', event)"
+                    >
                       Edit
                     </button>
                     <button
                       class="btn btn-sm w-100 py-1 fs-8 admin-event-action-delete-btn"
-                      @click="$emit('confirm-delete', event)">
+                      @click="$emit('confirm-delete', event)"
+                    >
                       Delete
                     </button>
                   </div>
@@ -288,15 +244,11 @@ const getEventSeatStats = (event) => {
       </div>
 
       <!-- Pagination Controls -->
-      <nav
-        v-if="totalPages > 1"
-        class="d-flex justify-content-between align-items-center px-2 py-3">
+      <nav v-if="totalPages > 1" class="d-flex justify-content-between align-items-center px-2 py-3">
         <div class="small admin-event-dashboard-subtitle">
           Showing page
           <strong class="admin-event-title-text">{{ currentPage }}</strong> of
-          <strong class="admin-event-title-text">{{ totalPages }}</strong> ({{
-            filteredEventsLength
-          }}
+          <strong class="admin-event-title-text">{{ totalPages }}</strong> ({{ filteredEventsLength }}
           total events)
         </div>
         <ul class="pagination pagination-sm mb-0">
@@ -304,17 +256,13 @@ const getEventSeatStats = (event) => {
             <button
               class="page-link admin-event-pagination-btn"
               @click="$emit('page-change', currentPage - 1)"
-              :disabled="currentPage === 1">
+              :disabled="currentPage === 1"
+            >
               Previous
             </button>
           </li>
-          <li
-            v-for="page in totalPages"
-            :key="page"
-            :class="['page-item', { active: page === currentPage }]">
-            <button
-              class="page-link admin-event-pagination-btn"
-              @click="$emit('page-change', page)">
+          <li v-for="page in totalPages" :key="page" :class="['page-item', { active: page === currentPage }]">
+            <button class="page-link admin-event-pagination-btn" @click="$emit('page-change', page)">
               {{ page }}
             </button>
           </li>
@@ -322,7 +270,8 @@ const getEventSeatStats = (event) => {
             <button
               class="page-link admin-event-pagination-btn"
               @click="$emit('page-change', currentPage + 1)"
-              :disabled="currentPage === totalPages">
+              :disabled="currentPage === totalPages"
+            >
               Next
             </button>
           </li>
@@ -331,18 +280,10 @@ const getEventSeatStats = (event) => {
     </div>
 
     <!-- Empty State -->
-    <div
-      v-else
-      class="card rounded-4 p-5 text-center admin-event-empty-state-box">
+    <div v-else class="card rounded-4 p-5 text-center admin-event-empty-state-box">
       <div class="fs-1 mb-2">🎟️</div>
-      <p class="mb-3 admin-event-dashboard-subtitle">
-        No events found matching your criteria.
-      </p>
-      <button
-        class="btn btn-sm admin-event-reset-filter-btn"
-        @click="$emit('reset-filters')">
-        Reset Filters
-      </button>
+      <p class="mb-3 admin-event-dashboard-subtitle">No events found matching your criteria.</p>
+      <button class="btn btn-sm admin-event-reset-filter-btn" @click="$emit('reset-filters')">Reset Filters</button>
     </div>
   </div>
 </template>

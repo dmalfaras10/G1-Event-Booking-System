@@ -23,17 +23,8 @@ body {
 
 .main-wrapper {
   background:
-    radial-gradient(
-      circle at 85% 20%,
-      rgba(158, 28, 78, 0.16),
-      transparent 50%
-    ),
-    radial-gradient(
-      circle at 20% 50%,
-      rgba(243, 198, 79, 0.08),
-      transparent 50%
-    ),
-    var(--bg-primary);
+    radial-gradient(circle at 85% 20%, rgba(158, 28, 78, 0.16), transparent 50%),
+    radial-gradient(circle at 20% 50%, rgba(243, 198, 79, 0.08), transparent 50%), var(--bg-primary);
 }
 
 /* Navbar Start */
@@ -78,11 +69,7 @@ body {
   width: 34px;
   height: 34px;
   border-radius: 8px;
-  background: linear-gradient(
-    135deg,
-    rgba(243, 198, 79, 0.2),
-    rgba(243, 198, 79, 0.05)
-  );
+  background: linear-gradient(135deg, rgba(243, 198, 79, 0.2), rgba(243, 198, 79, 0.05));
   border: 1px solid rgba(243, 198, 79, 0.35);
   color: var(--gold-accent);
   font-size: 1.1rem;
@@ -475,11 +462,7 @@ body {
   width: 34px;
   height: 34px;
   border-radius: 8px;
-  background: linear-gradient(
-    135deg,
-    rgba(243, 198, 79, 0.2),
-    rgba(243, 198, 79, 0.05)
-  );
+  background: linear-gradient(135deg, rgba(243, 198, 79, 0.2), rgba(243, 198, 79, 0.05));
   border: 1px solid rgba(243, 198, 79, 0.35);
   color: var(--gold-accent);
   font-size: 1.1rem;
@@ -1247,11 +1230,7 @@ body {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(
-      circle at 80% 35%,
-      rgba(158, 28, 78, 0.14) 0%,
-      transparent 55%
-    ),
+    radial-gradient(circle at 80% 35%, rgba(158, 28, 78, 0.14) 0%, transparent 55%),
     linear-gradient(
       95deg,
       var(--bg-primary) 0%,
@@ -1339,11 +1318,7 @@ body {
 .hero-btn-gold {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(
-    135deg,
-    var(--gold-accent) 0%,
-    var(--gold-accent-hover) 100%
-  );
+  background: linear-gradient(135deg, var(--gold-accent) 0%, var(--gold-accent-hover) 100%);
   border: 1px solid var(--gold-accent);
   color: var(--bg-primary);
   font-weight: 700;
@@ -1364,12 +1339,7 @@ body {
   left: -100%;
   width: 65%;
   height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.45),
-    transparent
-  );
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
   transform: skewX(-22deg);
   transition: left 0.55s ease;
 }
@@ -1501,12 +1471,7 @@ body {
   }
 
   .hero-overlay {
-    background: linear-gradient(
-      0deg,
-      var(--bg-primary) 12%,
-      rgba(11, 11, 12, 0.86) 55%,
-      rgba(11, 11, 12, 0.45) 100%
-    );
+    background: linear-gradient(0deg, var(--bg-primary) 12%, rgba(11, 11, 12, 0.86) 55%, rgba(11, 11, 12, 0.45) 100%);
   }
 }
 
@@ -1757,11 +1722,7 @@ body {
 }
 
 .host-btn-action {
-  background: linear-gradient(
-    135deg,
-    var(--gold-accent) 0%,
-    var(--gold-accent-hover) 100%
-  );
+  background: linear-gradient(135deg, var(--gold-accent) 0%, var(--gold-accent-hover) 100%);
   border: 1px solid var(--gold-accent);
   color: var(--bg-primary);
   font-size: 0.9rem;

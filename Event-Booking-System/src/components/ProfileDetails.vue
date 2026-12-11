@@ -46,9 +46,7 @@ watch([firstName, lastName, mobileNo], ([fName, lName, mobile]) => {
 
 const fullName = computed(() => {
   if (!profileDetails.value) return "";
-  return [profileDetails.value.firstName, profileDetails.value.lastName]
-    .filter(Boolean)
-    .join(" ");
+  return [profileDetails.value.firstName, profileDetails.value.lastName].filter(Boolean).join(" ");
 });
 
 const formattedMemberSince = computed(() => {
@@ -104,11 +102,7 @@ async function saveChanges() {
     emit("updated");
     notyf.success(response.data.message);
   } catch (e) {
-    if (
-      e.response?.status === 400 ||
-      e.response?.status === 401 ||
-      e.response?.status === 404
-    ) {
+    if (e.response?.status === 400 || e.response?.status === 401 || e.response?.status === 404) {
       notyf.error(e.response.data?.message);
     } else {
       notyf.error("Failed to save profile changes. Please try again.");
@@ -150,14 +144,9 @@ async function refreshUserSubscriptions() {
 
 const activeSubscriptions = computed(() => {
   const now = Date.now();
-  const subs =
-    globalStore.userSubscriptions?.value ??
-    globalStore.userSubscriptions ??
-    [];
+  const subs = globalStore.userSubscriptions?.value ?? globalStore.userSubscriptions ?? [];
 
-  return subs.filter(
-    (sub) => !sub.endDate || new Date(sub.endDate).getTime() > now
-  );
+  return subs.filter((sub) => !sub.endDate || new Date(sub.endDate).getTime() > now);
 });
 
 const highestActiveTier = computed(() => {
@@ -165,23 +154,18 @@ const highestActiveTier = computed(() => {
 
   for (const sub of activeSubscriptions.value) {
     const planRef = sub.subscriptionPlanId;
-    const planId =
-      typeof planRef === "object" && planRef !== null ? planRef._id : planRef;
+    const planId = typeof planRef === "object" && planRef !== null ? planRef._id : planRef;
     const matchedPlan = plansById.value[String(planId)] || {};
 
     const tierType =
       sub.subscriptionType ||
-      (typeof planRef === "object" && planRef !== null
-        ? planRef.subscriptionType
-        : null) ||
+      (typeof planRef === "object" && planRef !== null ? planRef.subscriptionType : null) ||
       matchedPlan.subscriptionType ||
       "VIP";
 
     const perksRaw =
       sub.subscriptionPerks ||
-      (typeof planRef === "object" && planRef !== null
-        ? planRef.subscriptionPerks
-        : null) ||
+      (typeof planRef === "object" && planRef !== null ? planRef.subscriptionPerks : null) ||
       matchedPlan.subscriptionPerks ||
       "";
 
@@ -253,7 +237,6 @@ const activeTierNames = computed(() => {
     return plansById.value[String(planId)] || "VIP";
   });
 });
-
 </script>
 
 <template>
@@ -275,9 +258,7 @@ const activeTierNames = computed(() => {
     </div>
   </div>
 
-  <div
-    v-else-if="!profileDetails"
-    class="bg-surface border border-subtle rounded-3 p-4 text-center">
+  <div v-else-if="!profileDetails" class="bg-surface border border-subtle rounded-3 p-4 text-center">
     <p class="text-vault-muted mb-0">No attendee profile details available.</p>
   </div>
 
@@ -285,36 +266,30 @@ const activeTierNames = computed(() => {
     <!-- Attendee Profile Header Card -->
     <div class="col-12">
       <div
-        class="bg-surface border border-subtle rounded-3 p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-4">
+        class="bg-surface border border-subtle rounded-3 p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-4"
+      >
         <div class="d-flex align-items-center gap-4">
           <div
-            class="patron-avatar rounded bg-dark border border-gold border-opacity-50 d-flex align-items-center justify-content-center">
-            <span class="text-gold fs-3 fw-bold" aria-hidden="true">{{
-              initials
-            }}</span>
+            class="patron-avatar rounded bg-dark border border-gold border-opacity-50 d-flex align-items-center justify-content-center"
+          >
+            <span class="text-gold fs-3 fw-bold" aria-hidden="true">{{ initials }}</span>
           </div>
           <div>
             <div class="text-vault-muted small mb-1 text-xs">
               Attendee ID:
-              <span class="text-white font-monospace">{{
-                profileDetails._id || "—"
-              }}</span>
+              <span class="text-white font-monospace">{{ profileDetails._id || "—" }}</span>
             </div>
-              <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                <h2 class="text-white fw-bold mb-0">{{ fullName || "Attendee" }}</h2>
-                <span
-                  v-if="isVipMember"
-                  class="badge rounded-pill bg-warning text-dark fw-bold px-3 py-1">
-                  <i class="bi bi-gem me-1"></i>VIP Member · {{ highestActiveTier.tierType }} Tier
-                </span>
-                <span
-                  v-else
-                  class="badge rounded-pill bg-secondary bg-opacity-25 text-vault-muted fw-semibold px-3 py-1">
-                  Standard Member
-                </span>
-              </div>
-              <!-- Active VIP Membership Privileges Card -->
-<!-- <div v-if="isVipMember" class="col-12">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+              <h2 class="text-white fw-bold mb-0">{{ fullName || "Attendee" }}</h2>
+              <span v-if="isVipMember" class="badge rounded-pill bg-warning text-dark fw-bold px-3 py-1">
+                <i class="bi bi-gem me-1"></i>VIP Member · {{ highestActiveTier.tierType }} Tier
+              </span>
+              <span v-else class="badge rounded-pill bg-secondary bg-opacity-25 text-vault-muted fw-semibold px-3 py-1">
+                Standard Member
+              </span>
+            </div>
+            <!-- Active VIP Membership Privileges Card -->
+            <!-- <div v-if="isVipMember" class="col-12">
   <div class="bg-surface border border-gold border-opacity-50 rounded-3 p-4">
     <div
       class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
@@ -354,13 +329,10 @@ const activeTierNames = computed(() => {
     </div>
   </div>
 </div> -->
-            <div
-              class="d-flex flex-wrap gap-3 text-vault-muted small text-meta">
+            <div class="d-flex flex-wrap gap-3 text-vault-muted small text-meta">
               <span v-if="formattedMemberSince">
                 Member since
-                <strong class="text-white fw-normal">{{
-                  formattedMemberSince
-                }}</strong>
+                <strong class="text-white fw-normal">{{ formattedMemberSince }}</strong>
               </span>
             </div>
           </div>
@@ -370,13 +342,10 @@ const activeTierNames = computed(() => {
 
     <!-- Attendee & Contact Details Card -->
     <div class="col-12">
-      <div
-        class="bg-surface border border-subtle rounded-3 p-4 h-100 d-flex flex-column">
+      <div class="bg-surface border border-subtle rounded-3 p-4 h-100 d-flex flex-column">
         <div class="d-flex justify-content-between align-items-start mb-4">
           <div>
-            <h5 class="text-white fw-semibold mb-1">
-              Attendee &amp; Contact Details
-            </h5>
+            <h5 class="text-white fw-semibold mb-1">Attendee &amp; Contact Details</h5>
             <p class="text-vault-muted small mb-0">
               Used for ticket delivery, order confirmations, and event check-in.
             </p>
@@ -386,49 +355,24 @@ const activeTierNames = computed(() => {
 
         <div class="row g-3 mb-3">
           <div class="col-md-6">
-            <label class="form-label text-vault-muted fw-bold form-field-label"
-              >FIRST NAME</label
-            >
-            <input
-              v-model.trim="firstName"
-              type="text"
-              class="form-control"
-              placeholder="First name" />
+            <label class="form-label text-vault-muted fw-bold form-field-label">FIRST NAME</label>
+            <input v-model.trim="firstName" type="text" class="form-control" placeholder="First name" />
           </div>
           <div class="col-md-6">
-            <label class="form-label text-vault-muted fw-bold form-field-label"
-              >LAST NAME</label
-            >
-            <input
-              v-model.trim="lastName"
-              type="text"
-              class="form-control"
-              placeholder="Last name" />
+            <label class="form-label text-vault-muted fw-bold form-field-label">LAST NAME</label>
+            <input v-model.trim="lastName" type="text" class="form-control" placeholder="Last name" />
           </div>
         </div>
 
         <div class="row g-3 mb-2 align-items-end">
           <div class="col-md-6">
-            <label class="form-label text-vault-muted fw-bold form-field-label"
-              >EMAIL</label
-            >
-            <input
-              v-model.trim="email"
-              type="email"
-              class="form-control"
-              placeholder="name@example.com"
-              disabled />
+            <label class="form-label text-vault-muted fw-bold form-field-label">EMAIL</label>
+            <input v-model.trim="email" type="email" class="form-control" placeholder="name@example.com" disabled />
           </div>
 
           <div class="col-md-6">
-            <label class="form-label text-vault-muted fw-bold form-field-label"
-              >MOBILE NUMBER</label
-            >
-            <input
-              v-model.trim="mobileNo"
-              type="text"
-              class="form-control"
-              placeholder="+63 912 345 6789" />
+            <label class="form-label text-vault-muted fw-bold form-field-label">MOBILE NUMBER</label>
+            <input v-model.trim="mobileNo" type="text" class="form-control" placeholder="+63 912 345 6789" />
           </div>
         </div>
       </div>
@@ -437,7 +381,8 @@ const activeTierNames = computed(() => {
     <!-- Footer Action Bar -->
     <div class="col-12">
       <div
-        class="pt-3 border-top border-subtle d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+        class="pt-3 border-top border-subtle d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3"
+      >
         <div class="text-vault-muted small text-xs">
           <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
           Updates apply to future ticket bookings and SMS/email alerts.
@@ -447,14 +392,16 @@ const activeTierNames = computed(() => {
             type="button"
             class="btn bg-surface border border-subtle text-white px-4 py-2 small"
             :disabled="!hasChanges || isSaving"
-            @click="discardRevisions">
+            @click="discardRevisions"
+          >
             Discard Changes
           </button>
           <button
             type="button"
             class="btn btn-gold px-4 py-2 small"
             :disabled="!isEnabled || isSaving"
-            @click="saveChanges">
+            @click="saveChanges"
+          >
             {{ isSaving ? "Saving..." : "Save Changes" }}
           </button>
         </div>

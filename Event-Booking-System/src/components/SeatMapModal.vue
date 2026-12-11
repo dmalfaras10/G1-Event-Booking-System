@@ -27,19 +27,25 @@ const adminEventGetSeatStatusClass = (status) => {
 const seatNumberOf = (seat, index) => {
   const number = Number(seat.seatNumber);
   if (Number.isFinite(number) && number > 0) return number;
-  const fromCode = Number(String(seat.code || "").split("-").pop());
+  const fromCode = Number(
+    String(seat.code || "")
+      .split("-")
+      .pop(),
+  );
   return Number.isFinite(fromCode) && fromCode > 0 ? fromCode : index + 1;
 };
 
 const rowOf = (seat, ticket) => {
   if (seat.seatRow) return String(seat.seatRow);
   if (ticket.seatRow) return String(ticket.seatRow);
-  const prefix = String(seat.code || "").split("-").slice(0, -1).join("-");
+  const prefix = String(seat.code || "")
+    .split("-")
+    .slice(0, -1)
+    .join("-");
   return prefix || "—";
 };
 
-const sectionOf = (seat, ticket) =>
-  seat.seatSection || ticket.seatSection || "General Admission";
+const sectionOf = (seat, ticket) => seat.seatSection || ticket.seatSection || "General Admission";
 
 // Per tier: section -> one line per row -> seats in seatNumber (column)
 // order. Columns span the widest seat number in the section, with empty
@@ -77,10 +83,7 @@ const tierGroups = computed(() =>
               row,
               seats: [...seats].sort((a, b) => a.seatNumber - b.seatNumber),
             }));
-          const columns = Math.max(
-            0,
-            ...rows.flatMap((r) => r.seats.map((s) => s.seatNumber)),
-          );
+          const columns = Math.max(0, ...rows.flatMap((r) => r.seats.map((s) => s.seatNumber)));
           return {
             ...section,
             columns,
@@ -88,9 +91,7 @@ const tierGroups = computed(() =>
               const byNumber = new Map(r.seats.map((s) => [s.seatNumber, s]));
               return {
                 ...r,
-                cells: Array.from({ length: columns }, (_, i) =>
-                  byNumber.get(i + 1),
-                ),
+                cells: Array.from({ length: columns }, (_, i) => byNumber.get(i + 1)),
               };
             }),
           };
@@ -105,58 +106,44 @@ const tierGroups = computed(() =>
   <div
     v-if="event"
     class="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center p-3 admin-event-custom-modal-backdrop"
-    @click.self="$emit('close')">
-    <div
-      class="rounded-4 w-100 shadow-lg overflow-hidden d-flex flex-column admin-event-custom-modal-dialog">
-      <div
-        class="modal-header p-4 d-flex justify-content-between align-items-start admin-event-custom-modal-header">
+    @click.self="$emit('close')"
+  >
+    <div class="rounded-4 w-100 shadow-lg overflow-hidden d-flex flex-column admin-event-custom-modal-dialog">
+      <div class="modal-header p-4 d-flex justify-content-between align-items-start admin-event-custom-modal-header">
         <div>
-          <h2 class="h5 fw-bold mb-1 admin-event-title-text">
-            Seat Map — {{ event.name }}
-          </h2>
+          <h2 class="h5 fw-bold mb-1 admin-event-title-text">Seat Map — {{ event.name }}</h2>
           <p class="small mb-0 admin-event-dashboard-subtitle">
             Venue: {{ event.venueName }} | Capacity: {{ event.venueCapacity }}
           </p>
         </div>
-        <button
-          class="btn-close btn-close-white shadow-none"
-          @click="$emit('close')"></button>
+        <button class="btn-close btn-close-white shadow-none" @click="$emit('close')"></button>
       </div>
 
-      <div
-        class="mx-4 mt-3 py-2 text-center fw-bold fs-7 rounded-2 admin-event-stage-banner-box">
+      <div class="mx-4 mt-3 py-2 text-center fw-bold fs-7 rounded-2 admin-event-stage-banner-box">
         STAGE / PERFORMANCE AREA
       </div>
 
       <div
-        class="d-flex justify-content-center gap-3 px-4 py-2 small flex-wrap admin-event-dashboard-subtitle admin-event-stage-legend-bar">
+        class="d-flex justify-content-center gap-3 px-4 py-2 small flex-wrap admin-event-dashboard-subtitle admin-event-stage-legend-bar"
+      >
         <span class="d-flex align-items-center gap-1"
-          ><span class="seat-map-legend-seat admin-event-status-available"></span>
-          Available</span
+          ><span class="seat-map-legend-seat admin-event-status-available"></span> Available</span
         >
         <span class="d-flex align-items-center gap-1"
-          ><span class="seat-map-legend-seat admin-event-status-hold"></span>
-          Hold</span
+          ><span class="seat-map-legend-seat admin-event-status-hold"></span> Hold</span
         >
         <span class="d-flex align-items-center gap-1"
-          ><span class="seat-map-legend-seat admin-event-status-sold"></span>
-          Sold</span
+          ><span class="seat-map-legend-seat admin-event-status-sold"></span> Sold</span
         >
         <span class="d-flex align-items-center gap-1"
-          ><span class="seat-map-legend-seat admin-event-status-blocked"></span>
-          Blocked</span
+          ><span class="seat-map-legend-seat admin-event-status-blocked"></span> Blocked</span
         >
       </div>
 
       <div class="modal-body p-4 overflow-y-auto seat-map-body">
-        <div
-          v-for="(group, tIdx) in tierGroups"
-          :key="tIdx"
-          class="p-3 rounded-3 admin-event-stage-tier-card">
+        <div v-for="(group, tIdx) in tierGroups" :key="tIdx" class="p-3 rounded-3 admin-event-stage-tier-card">
           <div class="d-flex justify-content-between align-items-center mb-2">
-            <strong class="admin-event-title-text">{{
-              group.ticket.ticketType
-            }}</strong>
+            <strong class="admin-event-title-text">{{ group.ticket.ticketType }}</strong>
             <span class="fw-semibold admin-event-capacity-allocated-text"
               >₱{{
                 Number(group.ticket.price || 0).toLocaleString(undefined, {
@@ -173,9 +160,7 @@ const tierGroups = computed(() =>
             </div>
 
             <div class="seat-map-scroll">
-              <div
-                class="seat-map-grid"
-                :style="{ '--seat-columns': section.columns }">
+              <div class="seat-map-grid" :style="{ '--seat-columns': section.columns }">
                 <template v-for="row in section.rows" :key="row.row">
                   <span class="seat-map-row-label">Row {{ row.row }}</span>
                   <template v-for="(seat, cIdx) in row.cells" :key="cIdx">
@@ -183,13 +168,11 @@ const tierGroups = computed(() =>
                       v-if="seat"
                       class="seat-map-seat"
                       :class="adminEventGetSeatStatusClass(seat.status)"
-                      :title="`Seat ${seat.code || `${row.row}-${seat.seatNumber}`} — ${seat.status}`">
+                      :title="`Seat ${seat.code || `${row.row}-${seat.seatNumber}`} — ${seat.status}`"
+                    >
                       {{ seat.seatNumber }}
                     </span>
-                    <span
-                      v-else
-                      class="seat-map-seat-empty"
-                      aria-hidden="true"></span>
+                    <span v-else class="seat-map-seat-empty" aria-hidden="true"></span>
                   </template>
                 </template>
               </div>
@@ -198,13 +181,8 @@ const tierGroups = computed(() =>
         </div>
       </div>
 
-      <div
-        class="modal-footer p-3 d-flex justify-content-end admin-event-custom-modal-footer">
-        <button
-          class="btn fw-semibold px-4 admin-event-publish-action-btn"
-          @click="$emit('close')">
-          Done
-        </button>
+      <div class="modal-footer p-3 d-flex justify-content-end admin-event-custom-modal-footer">
+        <button class="btn fw-semibold px-4 admin-event-publish-action-btn" @click="$emit('close')">Done</button>
       </div>
     </div>
   </div>
