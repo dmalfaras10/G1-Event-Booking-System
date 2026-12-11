@@ -8,7 +8,7 @@ import SubscriptionCheckout from "../components/SubscriptionCheckout.vue";
 
 const router = useRouter();
 const globalStore = useGlobalStore();
-const notyf = new Notyf({ duration: 3000, position: { x: "right", y: "top" } });
+const notyf = new Notyf({ duration: 3000, position: { x: "bottom", y: "top" } });
 
 const subscriptionPlans = ref([]);
 const isLoadingPlans = ref(true);
