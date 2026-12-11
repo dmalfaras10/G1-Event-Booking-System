@@ -4,7 +4,7 @@ import { Notyf } from "notyf";
 import "notyf/notyf.min.css";
 import api from "../api.js";
 
-const notyf = new Notyf({ duration: 3000, position: { x: "right", y: "top" } });
+const notyf = new Notyf();
 
 const planStatuses = ["Active", "Inactive", "Archived"];
 const userSubscriptionStatuses = ["Active", "Cancelled", "Expired"];
@@ -578,7 +578,7 @@ onMounted(async () => {
 
                     <td class="py-3 px-3">
                       <div class="fw-medium small admin-event-title-text font-monospace">
-                        {{ plan.userId || "Admin" }}
+                        {{ plan.firstName || "Admin" }}
                       </div>
                       <div class="fs-8 admin-event-dashboard-subtitle">
                         Updated {{ formatDateTime(plan.updatedAt) }}
