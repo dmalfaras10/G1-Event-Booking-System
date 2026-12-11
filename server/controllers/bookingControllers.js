@@ -47,9 +47,7 @@ const releaseExpiredHolds = async (eventId = null) => {
         },
       },
       {
-        arrayFilters: [
-          { "seat.status": "hold", "seat.expiresAt": { $lte: now } },
-        ],
+        arrayFilters: [{ "seat.status": "hold", "seat.expiresAt": { $lte: now } }],
       },
     ),
     Booking.updateMany(bookingFilter, {
@@ -92,9 +90,7 @@ module.exports.getEventSeats = async (req, res) => {
   try {
     const { eventId } = req.params;
     if (!hasValidId(eventId)) {
-      return res
-        .status(400)
-        .send({ success: false, message: "Invalid event id." });
+      return res.status(400).send({ success: false, message: "Invalid event id." });
     }
 
     await releaseExpiredHolds(eventId);
@@ -104,9 +100,7 @@ module.exports.getEventSeats = async (req, res) => {
     );
 
     if (!event) {
-      return res
-        .status(404)
-        .send({ success: false, message: "Event not found." });
+      return res.status(404).send({ success: false, message: "Event not found." });
     }
 
     return res.status(200).send({
@@ -144,11 +138,7 @@ module.exports.createBooking = async (req, res) => {
       });
     }
 
-    const uniqueSeatCodes = [
-      ...new Set(
-        seatCodes.map((c) => String(c).trim().toUpperCase()).filter(Boolean),
-      ),
-    ];
+    const uniqueSeatCodes = [...new Set(seatCodes.map((c) => String(c).trim().toUpperCase()).filter(Boolean))];
 
     if (uniqueSeatCodes.length === 0) {
       return res.status(400).send({
@@ -169,9 +159,7 @@ module.exports.createBooking = async (req, res) => {
     // Fetch authoritative event & ticket tier data from MongoDB
     const event = await Event.findById(event_id);
     if (!event) {
-      return res
-        .status(404)
-        .send({ success: false, message: "Event not found." });
+      return res.status(404).send({ success: false, message: "Event not found." });
     }
 
     if (!["Upcoming", "Live"].includes(event.status)) {
@@ -183,18 +171,12 @@ module.exports.createBooking = async (req, res) => {
 
     const tier = event.tickets.id(ticketType_id);
     if (!tier) {
-      return res
-        .status(404)
-        .send({ success: false, message: "Ticket tier not found." });
+      return res.status(404).send({ success: false, message: "Ticket tier not found." });
     }
 
     // Confirm all requested seat codes exist inside this tier
-    const tierSeatMap = new Map(
-      tier.seats.map((s) => [s.code.toUpperCase(), s]),
-    );
-    const missingCodes = uniqueSeatCodes.filter(
-      (code) => !tierSeatMap.has(code),
-    );
+    const tierSeatMap = new Map(tier.seats.map((s) => [s.code.toUpperCase(), s]));
+    const missingCodes = uniqueSeatCodes.filter((code) => !tierSeatMap.has(code));
 
     if (missingCodes.length > 0) {
       return res.status(404).send({
@@ -205,9 +187,7 @@ module.exports.createBooking = async (req, res) => {
 
     // Concurrency-safe atomic lock: succeeds only if ALL requested seats are free
     const now = new Date();
-    const holdExpiresAt = new Date(
-      now.getTime() + HOLD_DURATION_MINUTES * 60 * 1000,
-    );
+    const holdExpiresAt = new Date(now.getTime() + HOLD_DURATION_MINUTES * 60 * 1000);
     const tierObjId = new mongoose.Types.ObjectId(ticketType_id);
 
     const lockedEvent = await Event.findOneAndUpdate(
@@ -240,10 +220,7 @@ module.exports.createBooking = async (req, res) => {
         },
       },
       {
-        arrayFilters: [
-          { "tier._id": tierObjId },
-          { "seat.code": { $in: uniqueSeatCodes } },
-        ],
+        arrayFilters: [{ "tier._id": tierObjId }, { "seat.code": { $in: uniqueSeatCodes } }],
         returnDocument: "after",
       },
     );
@@ -251,8 +228,7 @@ module.exports.createBooking = async (req, res) => {
     if (!lockedEvent) {
       return res.status(409).send({
         success: false,
-        message:
-          "One or more selected seats are already booked, blocked, or held by another user.",
+        message: "One or more selected seats are already booked, blocked, or held by another user.",
       });
     }
 
@@ -303,16 +279,12 @@ module.exports.confirmBooking = async (req, res) => {
   try {
     const { id } = req.params;
     if (!hasValidId(id)) {
-      return res
-        .status(400)
-        .send({ success: false, message: "Invalid booking id." });
+      return res.status(400).send({ success: false, message: "Invalid booking id." });
     }
 
     const booking = await Booking.findById(id);
     if (!booking) {
-      return res
-        .status(404)
-        .send({ success: false, message: "Booking not found." });
+      return res.status(404).send({ success: false, message: "Booking not found." });
     }
 
     if (String(booking.user_id) !== String(req.user.id) && !req.user.isAdmin) {
@@ -343,8 +315,7 @@ module.exports.confirmBooking = async (req, res) => {
       await releaseExpiredHolds(booking.event_id);
       return res.status(410).send({
         success: false,
-        message:
-          "Your seat hold timer has expired. Please select your seats again.",
+        message: "Your seat hold timer has expired. Please select your seats again.",
       });
     }
 
@@ -436,9 +407,7 @@ module.exports.getMyBookings = async (req, res) => {
 module.exports.getBookingById = async (req, res) => {
   try {
     if (!hasValidId(req.params.id)) {
-      return res
-        .status(400)
-        .send({ success: false, message: "Invalid booking id." });
+      return res.status(400).send({ success: false, message: "Invalid booking id." });
     }
 
     const booking = await Booking.findById(req.params.id)
@@ -446,9 +415,7 @@ module.exports.getBookingById = async (req, res) => {
       .populate("user_id", "firstName lastName email mobileNo");
 
     if (!booking) {
-      return res
-        .status(404)
-        .send({ success: false, message: "Booking not found." });
+      return res.status(404).send({ success: false, message: "Booking not found." });
     }
 
     const ownerId = booking.user_id?._id || booking.user_id;
@@ -479,22 +446,16 @@ module.exports.getBookingById = async (req, res) => {
 module.exports.getBookingTickets = async (req, res) => {
   try {
     if (!hasValidId(req.params.id)) {
-      return res
-        .status(400)
-        .send({ success: false, message: "Invalid booking id." });
+      return res.status(400).send({ success: false, message: "Invalid booking id." });
     }
 
     const booking = await Booking.findById(req.params.id);
     if (!booking) {
-      return res
-        .status(404)
-        .send({ success: false, message: "Booking not found." });
+      return res.status(404).send({ success: false, message: "Booking not found." });
     }
 
     if (String(booking.user_id) !== String(req.user.id) && !req.user.isAdmin) {
-      return res
-        .status(403)
-        .send({ success: false, message: "Access denied." });
+      return res.status(403).send({ success: false, message: "Access denied." });
     }
 
     const tickets = await Ticket.find({ booking_id: booking._id }).populate(
@@ -520,28 +481,20 @@ module.exports.getBookingTickets = async (req, res) => {
 module.exports.cancelBooking = async (req, res) => {
   try {
     if (!hasValidId(req.params.id)) {
-      return res
-        .status(400)
-        .send({ success: false, message: "Invalid booking id." });
+      return res.status(400).send({ success: false, message: "Invalid booking id." });
     }
 
     const booking = await Booking.findById(req.params.id);
     if (!booking) {
-      return res
-        .status(404)
-        .send({ success: false, message: "Booking not found." });
+      return res.status(404).send({ success: false, message: "Booking not found." });
     }
 
     if (String(booking.user_id) !== String(req.user.id) && !req.user.isAdmin) {
-      return res
-        .status(403)
-        .send({ success: false, message: "Access denied." });
+      return res.status(403).send({ success: false, message: "Access denied." });
     }
 
     if (booking.bookingStatus === "cancelled") {
-      return res
-        .status(400)
-        .send({ success: false, message: "Booking is already cancelled." });
+      return res.status(400).send({ success: false, message: "Booking is already cancelled." });
     }
 
     await Promise.all([
@@ -550,10 +503,7 @@ module.exports.cancelBooking = async (req, res) => {
         lockedBy: null,
         expiresAt: null,
       }),
-      Ticket.updateMany(
-        { booking_id: booking._id },
-        { $set: { ticketStatus: "cancelled" } },
-      ),
+      Ticket.updateMany({ booking_id: booking._id }, { $set: { ticketStatus: "cancelled" } }),
     ]);
 
     booking.bookingStatus = "cancelled";
@@ -577,29 +527,22 @@ module.exports.cancelBooking = async (req, res) => {
 module.exports.releaseBookingHold = async (req, res) => {
   try {
     if (!hasValidId(req.params.id)) {
-      return res
-        .status(400)
-        .send({ success: false, message: "Invalid booking id." });
+      return res.status(400).send({ success: false, message: "Invalid booking id." });
     }
 
     const booking = await Booking.findById(req.params.id);
     if (!booking) {
-      return res
-        .status(404)
-        .send({ success: false, message: "Booking not found." });
+      return res.status(404).send({ success: false, message: "Booking not found." });
     }
 
     if (String(booking.user_id) !== String(req.user.id) && !req.user.isAdmin) {
-      return res
-        .status(403)
-        .send({ success: false, message: "Access denied." });
+      return res.status(403).send({ success: false, message: "Access denied." });
     }
 
     if (booking.bookingStatus !== "pending" && !req.user.isAdmin) {
       return res.status(400).send({
         success: false,
-        message:
-          "Only pending seat holds can be deleted directly. Use cancel for confirmed bookings.",
+        message: "Only pending seat holds can be deleted directly. Use cancel for confirmed bookings.",
       });
     }
 
@@ -657,18 +600,13 @@ module.exports.getAllBookingsAdmin = async (req, res) => {
 module.exports.updateBookingStatusAdmin = async (req, res) => {
   try {
     if (!hasValidId(req.params.id)) {
-      return res
-        .status(400)
-        .send({ success: false, message: "Invalid booking id." });
+      return res.status(400).send({ success: false, message: "Invalid booking id." });
     }
 
     const { bookingStatus } = bodyOf(req);
     const allowed = ["pending", "confirmed", "cancelled", "refunded"];
 
-    if (
-      !bookingStatus ||
-      !allowed.includes(String(bookingStatus).toLowerCase())
-    ) {
+    if (!bookingStatus || !allowed.includes(String(bookingStatus).toLowerCase())) {
       return res.status(400).send({
         success: false,
         message: `Invalid status. Allowed values: ${allowed.join(", ")}.`,
@@ -679,9 +617,7 @@ module.exports.updateBookingStatusAdmin = async (req, res) => {
     const booking = await Booking.findById(req.params.id);
 
     if (!booking) {
-      return res
-        .status(404)
-        .send({ success: false, message: "Booking not found." });
+      return res.status(404).send({ success: false, message: "Booking not found." });
     }
 
     if (nextStatus === "cancelled" || nextStatus === "refunded") {
@@ -691,10 +627,7 @@ module.exports.updateBookingStatusAdmin = async (req, res) => {
           lockedBy: null,
           expiresAt: null,
         }),
-        Ticket.updateMany(
-          { booking_id: booking._id },
-          { $set: { ticketStatus: "cancelled" } },
-        ),
+        Ticket.updateMany({ booking_id: booking._id }, { $set: { ticketStatus: "cancelled" } }),
       ]);
       booking.expiresAt = null;
     } else if (nextStatus === "confirmed") {
@@ -704,38 +637,35 @@ module.exports.updateBookingStatusAdmin = async (req, res) => {
         expiresAt: null,
       });
 
-    const existingTickets = await Ticket.countDocuments({ booking_id: booking._id });
+      const existingTickets = await Ticket.countDocuments({ booking_id: booking._id });
 
-    if (existingTickets > 0) {
-      await Ticket.updateMany(
-        { booking_id: booking._id },
-        { $set: { ticketStatus: "valid" } }
-      );
-    } else {
-      const ticketsToInsert = [];
-      let counter = 0;
-      for (const item of booking.items) {
-        for (const seatCode of item.seatCodes) {
-          ticketsToInsert.push({
-            booking_id: booking._id,
-            user_id: booking.user_id,
-            event_id: booking.event_id,
-            ticketType_id: item.ticketType_id,
-            ticketType: item.ticketType,
-            seatSection: item.seatSection,
-            seatCode,
-            ticketCode: generateTicketCode(counter++),
-            ticketStatus: "valid",
-          });
+      if (existingTickets > 0) {
+        await Ticket.updateMany({ booking_id: booking._id }, { $set: { ticketStatus: "valid" } });
+      } else {
+        const ticketsToInsert = [];
+        let counter = 0;
+        for (const item of booking.items) {
+          for (const seatCode of item.seatCodes) {
+            ticketsToInsert.push({
+              booking_id: booking._id,
+              user_id: booking.user_id,
+              event_id: booking.event_id,
+              ticketType_id: item.ticketType_id,
+              ticketType: item.ticketType,
+              seatSection: item.seatSection,
+              seatCode,
+              ticketCode: generateTicketCode(counter++),
+              ticketStatus: "valid",
+            });
+          }
+        }
+        if (ticketsToInsert.length > 0) {
+          await Ticket.insertMany(ticketsToInsert);
         }
       }
-      if (ticketsToInsert.length > 0) {
-        await Ticket.insertMany(ticketsToInsert);
-      }
-    }
 
-    booking.expiresAt = null;
-  }
+      booking.expiresAt = null;
+    }
 
     booking.bookingStatus = nextStatus;
     await booking.save();
