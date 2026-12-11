@@ -16,7 +16,7 @@ module.exports.registerUser = (req, res) => {
       success: false,
       message: "Please provide a valid email address.",
     });
-  } else if (req.body.mobileNo.trim().length < 10) {
+  } else if (req.body.mobileNo.trim().length < 11) {
     return res.status(400).send({
       success: false,
       message: "Please provide a valid mobile number.",
