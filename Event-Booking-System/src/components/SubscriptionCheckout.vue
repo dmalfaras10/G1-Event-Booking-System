@@ -140,7 +140,7 @@ const emit = defineEmits(["close", "subscribed"]);
 
 const router = useRouter();
 const { getUserSubscriptions } = useGlobalStore();
-const notyf = new Notyf({ duration: 3500, position: { x: "right", y: "top" } });
+const notyf = new Notyf({ duration: 3500, position: { x: "bottom", y: "right" } });
 
 const step = ref("payment");
 const submitting = ref(false);
