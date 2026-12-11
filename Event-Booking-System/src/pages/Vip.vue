@@ -292,6 +292,10 @@ const getTierButtonLabel = (plan) => {
 
       <div v-if="isLoadingPlans" class="text-center py-4 text-secondary-light">Loading subscription plans...</div>
 
+      <div v-else-if="activeSubscriptionPlans.length === 0" class="pt-5">
+          <h4 class="text-center text-secondary">No active plans available.</h4>
+      </div>
+
       <div v-else class="row g-4 align-items-stretch justify-content-center">
         <div v-for="plan in activeSubscriptionPlans" :key="plan._id" class="col-12 col-md-6 col-xl-4">
           <div
