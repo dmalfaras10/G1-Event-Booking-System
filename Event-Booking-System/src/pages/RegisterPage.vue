@@ -18,23 +18,23 @@ const firstName = ref("");
 const lastName = ref("");
 const mobile = ref("");
 const agreeTerms = ref(false);
+const passwordMismatch = ref(false);
 const isEnabled = ref(false);
 const isLoading = ref(false);
 
-watch(
-  [email, password, confirmPass, firstName, lastName, mobile, agreeTerms],
-  (currentValue) => {
-    if (
-      currentValue.slice(0, 6).every((input) => input !== "") &&
-      currentValue[1] === currentValue[2] &&
-      currentValue[6] === true
-    ) {
-      isEnabled.value = true;
-    } else {
-      isEnabled.value = false;
-    }
-  },
-);
+watch([email, password, confirmPass, firstName, lastName, mobile, agreeTerms], (currentValue) => {
+  passwordMismatch.value = currentValue[2] !== "" && currentValue[1] !== currentValue[2];
+
+  if (
+    currentValue.slice(0, 6).every((input) => input !== "") &&
+    currentValue[1] === currentValue[2] &&
+    currentValue[6] === true
+  ) {
+    isEnabled.value = true;
+  } else {
+    isEnabled.value = false;
+  }
+});
 
 async function handleSubmit(event) {
   event.preventDefault();
@@ -60,11 +60,12 @@ async function handleSubmit(event) {
       lastName.value = "";
       mobile.value = "";
       agreeTerms.value = false;
+      passwordMismatch.value = false;
       router.push({ path: "/login" });
     }
   } catch (e) {
-    if (e.response?.status === 400) {
-      notyf.error(e.response.data.error);
+    if (e.response?.status === 400 || e.response?.status === 409) {
+      notyf.error(e.response.data.message);
     } else {
       notyf.error("Registration Failed. Please contact administrator.");
     }
@@ -83,36 +84,27 @@ onBeforeMount(() => {
 <template>
   <div
     data-bs-theme="dark"
-    class="register-page container-fluid min-vh-100 d-flex justify-content-center align-items-start pt-5 pb-5 px-3">
-    <div
-      class="card register-card w-100 mt-3 mt-md-4 rounded-4 shadow-lg overflow-hidden">
+    class="register-page container-fluid min-vh-100 d-flex justify-content-center align-items-start pt-5 pb-5 px-3"
+  >
+    <div class="card register-card w-100 mt-3 mt-md-4 rounded-4 shadow-lg overflow-hidden">
       <div class="register-card-accent"></div>
 
-      <div
-        class="card-body p-4 p-md-5 d-flex flex-column justify-content-between">
+      <div class="card-body p-4 p-md-5 d-flex flex-column justify-content-between">
         <!-- Header with Centered Bootstrap Icon -->
         <div class="text-center mb-4 pb-3 border-bottom register-border-subtle">
           <div class="register-icon-container mb-3 mx-auto">
             <i class="bi bi-shield-lock-fill fs-3"></i>
           </div>
-          <span class="badge rounded-pill register-badge text-uppercase mb-2">
-            New Member Registration
-          </span>
+          <span class="badge rounded-pill register-badge text-uppercase mb-2"> New Member Registration </span>
           <h1 class="h2 fw-bold register-text-main mb-1">Create an Account</h1>
-          <p class="register-text-muted mb-0">
-            Fill in your details below to register for member access
-          </p>
+          <p class="register-text-muted mb-0">Fill in your details below to register for member access</p>
         </div>
         <!-- Registration Form -->
         <form @submit="handleSubmit" class="d-flex flex-column gap-3">
           <!-- Row 1: First & Last Name (Side by Side) -->
           <div class="row g-3">
             <div class="col-md-6">
-              <label
-                for="firstName"
-                class="form-label fw-semibold small register-form-label">
-                First Name
-              </label>
+              <label for="firstName" class="form-label fw-semibold small register-form-label"> First Name </label>
               <input
                 id="firstName"
                 v-model.trim="firstName"
@@ -120,15 +112,12 @@ onBeforeMount(() => {
                 class="form-control form-control-lg register-custom-input"
                 placeholder="Juan"
                 autocomplete="given-name"
-                required />
+                required
+              />
             </div>
 
             <div class="col-md-6">
-              <label
-                for="lastName"
-                class="form-label fw-semibold small register-form-label">
-                Last Name
-              </label>
+              <label for="lastName" class="form-label fw-semibold small register-form-label"> Last Name </label>
               <input
                 id="lastName"
                 v-model.trim="lastName"
@@ -136,32 +125,26 @@ onBeforeMount(() => {
                 class="form-control form-control-lg register-custom-input"
                 placeholder="Dela Cruz"
                 autocomplete="family-name"
-                required />
+                required
+              />
             </div>
           </div>
           <!-- Row 2: Mobile Number (Individual Row) -->
           <div>
-            <label
-              for="mobile"
-              class="form-label fw-semibold small register-form-label">
-              Mobile Number
-            </label>
+            <label for="mobile" class="form-label fw-semibold small register-form-label"> Mobile Number </label>
             <input
               id="mobile"
               v-model.trim="mobile"
               type="tel"
               class="form-control form-control-lg register-custom-input"
-              placeholder="+63 912 345 6789"
+              placeholder="09123456789"
               autocomplete="tel"
-              required />
+              required
+            />
           </div>
           <!-- Row 3: Email Address (Individual Row) -->
           <div>
-            <label
-              for="email"
-              class="form-label fw-semibold small register-form-label">
-              Email Address
-            </label>
+            <label for="email" class="form-label fw-semibold small register-form-label"> Email Address </label>
             <input
               id="email"
               v-model.trim="email"
@@ -169,15 +152,12 @@ onBeforeMount(() => {
               class="form-control form-control-lg register-custom-input"
               placeholder="name@example.com"
               autocomplete="email"
-              required />
+              required
+            />
           </div>
           <!-- Row 4: Password (Individual Row) -->
           <div>
-            <label
-              for="password"
-              class="form-label fw-semibold small register-form-label">
-              Password
-            </label>
+            <label for="password" class="form-label fw-semibold small register-form-label"> Password </label>
             <div class="input-group input-group-lg">
               <input
                 id="password"
@@ -187,37 +167,40 @@ onBeforeMount(() => {
                 placeholder="Min. 8 characters"
                 autocomplete="new-password"
                 minlength="8"
-                required />
+                required
+              />
               <button
                 type="button"
                 class="btn register-custom-toggle-btn border-start-0 px-3"
-                @click="showPassword = !showPassword">
+                @click="showPassword = !showPassword"
+              >
                 {{ showPassword ? "Hide" : "Show" }}
               </button>
             </div>
           </div>
           <!-- Row 5: Confirm Password (Individual Row) -->
           <div>
-            <label
-              for="confirmPass"
-              class="form-label fw-semibold small register-form-label">
-              Confirm Password
-            </label>
-            <div class="input-group input-group-lg">
+            <label for="confirmPass" class="form-label fw-semibold small register-form-label"> Confirm Password </label>
+            <div class="input-group input-group-lg has-validation">
               <input
                 id="confirmPass"
                 v-model="confirmPass"
                 :type="showConfirmPassword ? 'text' : 'password'"
                 class="form-control register-custom-input border-end-0"
+                :class="{ 'is-invalid': passwordMismatch }"
                 placeholder="Re-enter password"
                 autocomplete="new-password"
-                required />
+                required
+              />
               <button
                 type="button"
                 class="btn register-custom-toggle-btn border-start-0 px-3"
-                @click="showConfirmPassword = !showConfirmPassword">
+                :class="{ 'is-invalid-toggle': passwordMismatch }"
+                @click="showConfirmPassword = !showConfirmPassword"
+              >
                 {{ showConfirmPassword ? "Hide" : "Show" }}
               </button>
+              <div v-if="passwordMismatch" class="invalid-feedback">Passwords do not match.</div>
             </div>
           </div>
           <!-- Terms Checkbox -->
@@ -227,18 +210,13 @@ onBeforeMount(() => {
               v-model="agreeTerms"
               class="form-check-input register-custom-checkbox"
               type="checkbox"
-              required />
-            <label
-              class="form-check-label register-text-muted small"
-              for="agreeTerms">
+              required
+            />
+            <label class="form-check-label register-text-muted small" for="agreeTerms">
               I agree to the
-              <a href="#terms" class="register-gold-link" @click.prevent
-                >Terms of Service</a
-              >
+              <a href="#terms" class="register-gold-link" @click.prevent>Terms of Service</a>
               and
-              <a href="#privacy" class="register-gold-link" @click.prevent
-                >Privacy Policy</a
-              >.
+              <a href="#privacy" class="register-gold-link" @click.prevent>Privacy Policy</a>.
             </label>
           </div>
           <!-- Submit Button -->
@@ -246,24 +224,19 @@ onBeforeMount(() => {
             <button
               type="submit"
               class="btn btn-lg register-submit-btn fw-bold py-3"
-              :disabled="!isEnabled || isLoading">
+              :disabled="!isEnabled || isLoading"
+            >
               <span v-if="isLoading">
-                <span
-                  class="spinner-border spinner-border-sm me-2"
-                  role="status"
-                  aria-hidden="true"></span>
+                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
                 Creating Account...
               </span>
-              <span v-else>
-                Create Account <span class="ms-1">→</span>
-              </span>
+              <span v-else> Create Account <span class="ms-1">→</span> </span>
             </button>
           </div>
           <!-- Footer Link -->
           <p class="text-center register-text-muted small mb-0 mt-1">
             Already have an account?
-            <router-link to="/login" class="register-gold-link fw-semibold ms-1"
-              >Sign in</router-link>
+            <router-link to="/login" class="register-gold-link fw-semibold ms-1">Sign in</router-link>
           </p>
         </form>
       </div>
@@ -372,14 +345,17 @@ onBeforeMount(() => {
 
 .register-custom-input:focus {
   border-color: var(--gold-accent);
-  box-shadow: 0 0 0 0.2rem
-    color-mix(in srgb, var(--gold-accent) 22%, transparent);
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--gold-accent) 22%, transparent);
 }
 
-.input-group:focus-within .register-custom-input,
-.input-group:focus-within .register-custom-toggle-btn {
+.input-group:focus-within .register-custom-input:not(.is-invalid),
+.input-group:focus-within .register-custom-toggle-btn:not(.is-invalid-toggle) {
   border-color: var(--gold-accent);
   background-color: var(--bg-surface-hover);
+}
+
+.register-custom-toggle-btn.is-invalid-toggle {
+  border-color: var(--bs-form-invalid-border-color, #dc3545);
 }
 
 .register-custom-checkbox {

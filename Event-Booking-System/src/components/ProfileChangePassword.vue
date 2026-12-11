@@ -22,16 +22,11 @@ const mobileNo = ref("");
 const email = ref("");
 
 const hasChanges = computed(() => {
-  return (
-    currentPassword.value !== "" ||
-    newPassword.value !== "" ||
-    confirmPassword.value !== ""
-  );
+  return currentPassword.value !== "" || newPassword.value !== "" || confirmPassword.value !== "";
 });
 
 watch([currentPassword, newPassword, confirmPassword], (currentValue) => {
-  passwordMismatch.value =
-    currentValue[2] !== "" && currentValue[1] !== currentValue[2];
+  passwordMismatch.value = currentValue[2] !== "" && currentValue[1] !== currentValue[2];
 
   if (
     currentValue.every((input) => input !== "") &&
@@ -70,11 +65,7 @@ async function handleUpdatePassword(event) {
       discardChanges();
     }
   } catch (e) {
-    if (
-      e.response?.status === 400 ||
-      e.response?.status === 401 ||
-      e.response?.status === 404
-    ) {
+    if (e.response?.status === 400 || e.response?.status === 401 || e.response?.status === 404) {
       notyf.error(e.response.data?.message);
     } else {
       notyf.error("Something went wrong while updating the password.");
@@ -121,11 +112,7 @@ onBeforeMount(async () => {
 
           <form @submit="handleUpdatePassword">
             <div class="mb-3">
-              <label
-                for="currentPassword"
-                class="form-label text-vault-muted small fw-bold"
-                >CURRENT PASSWORD</label
-              >
+              <label for="currentPassword" class="form-label text-vault-muted small fw-bold">CURRENT PASSWORD</label>
               <div class="input-group">
                 <input
                   id="currentPassword"
@@ -135,12 +122,14 @@ onBeforeMount(async () => {
                   class="form-control vault-password-input border-end-0"
                   placeholder="••••••••••••"
                   :disabled="isUpdating"
-                  required />
+                  required
+                />
                 <button
                   type="button"
                   class="btn vault-toggle-btn border-start-0 px-3"
                   :disabled="isUpdating"
-                  @click="showCurrentPassword = !showCurrentPassword">
+                  @click="showCurrentPassword = !showCurrentPassword"
+                >
                   {{ showCurrentPassword ? "Hide" : "Show" }}
                 </button>
               </div>
@@ -149,11 +138,7 @@ onBeforeMount(async () => {
             <hr class="border-subtle my-4" />
 
             <div class="mb-3">
-              <label
-                for="newPassword"
-                class="form-label text-vault-muted small fw-bold"
-                >NEW PASSWORD</label
-              >
+              <label for="newPassword" class="form-label text-vault-muted small fw-bold">NEW PASSWORD</label>
               <div class="input-group">
                 <input
                   id="newPassword"
@@ -164,21 +149,21 @@ onBeforeMount(async () => {
                   class="form-control vault-password-input border-end-0"
                   placeholder="At least 8 characters"
                   :disabled="isUpdating"
-                  required />
+                  required
+                />
                 <button
                   type="button"
                   class="btn vault-toggle-btn border-start-0 px-3"
                   :disabled="isUpdating"
-                  @click="showNewPassword = !showNewPassword">
+                  @click="showNewPassword = !showNewPassword"
+                >
                   {{ showNewPassword ? "Hide" : "Show" }}
                 </button>
               </div>
             </div>
 
             <div class="mb-4">
-              <label
-                for="confirmPassword"
-                class="form-label text-vault-muted small fw-bold"
+              <label for="confirmPassword" class="form-label text-vault-muted small fw-bold"
                 >CONFIRM NEW PASSWORD</label
               >
               <div class="input-group has-validation">
@@ -192,18 +177,18 @@ onBeforeMount(async () => {
                   :class="{ 'is-invalid': passwordMismatch }"
                   placeholder="Re-enter new passphrase"
                   :disabled="isUpdating"
-                  required />
+                  required
+                />
                 <button
                   type="button"
                   class="btn vault-toggle-btn border-start-0 px-3"
                   :class="{ 'is-invalid-toggle': passwordMismatch }"
                   :disabled="isUpdating"
-                  @click="showConfirmPassword = !showConfirmPassword">
+                  @click="showConfirmPassword = !showConfirmPassword"
+                >
                   {{ showConfirmPassword ? "Hide" : "Show" }}
                 </button>
-                <div v-if="passwordMismatch" class="invalid-feedback">
-                  Passwords do not match.
-                </div>
+                <div v-if="passwordMismatch" class="invalid-feedback">Passwords do not match.</div>
               </div>
             </div>
 
@@ -212,13 +197,11 @@ onBeforeMount(async () => {
                 type="button"
                 class="btn btn-outline-light btn-sm px-3 py-2 border-subtle"
                 :disabled="!hasChanges || isUpdating"
-                @click="discardChanges">
+                @click="discardChanges"
+              >
                 Discard Changes
               </button>
-              <button
-                type="submit"
-                class="btn btn-gold btn-sm px-4 py-2"
-                :disabled="!isEnabled || isUpdating">
+              <button type="submit" class="btn btn-gold btn-sm px-4 py-2" :disabled="!isEnabled || isUpdating">
                 {{ isUpdating ? "Updating..." : "Update Password" }}
               </button>
             </div>
@@ -231,39 +214,30 @@ onBeforeMount(async () => {
         <div class="bg-surface border border-subtle rounded-3 p-4">
           <h6 class="text-white fw-semibold mb-1">Two-Factor Authentication</h6>
           <p class="text-vault-muted small mb-3">
-            One-time passcode verification sent to your registered Philippine
-            mobile number and email address.
+            One-time passcode verification sent to your registered Philippine mobile number and email address.
           </p>
 
           <div class="d-flex flex-column gap-2">
-            <div
-              class="p-3 rounded bg-dark border border-subtle d-flex justify-content-between align-items-center">
+            <div class="p-3 rounded bg-dark border border-subtle d-flex justify-content-between align-items-center">
               <div>
-                <div class="text-white small fw-semibold">
-                  Mobile SMS Verification
-                </div>
+                <div class="text-white small fw-semibold">Mobile SMS Verification</div>
                 <div class="text-vault-muted text-xs font-monospace">
                   {{ mobileNo || "Not set" }}
                 </div>
               </div>
-              <span
-                class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25"
+              <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25"
                 >Active</span
               >
             </div>
 
-            <div
-              class="p-3 rounded bg-dark border border-subtle d-flex justify-content-between align-items-center">
+            <div class="p-3 rounded bg-dark border border-subtle d-flex justify-content-between align-items-center">
               <div>
-                <div class="text-white small fw-semibold">
-                  Email OTP Verification
-                </div>
+                <div class="text-white small fw-semibold">Email OTP Verification</div>
                 <div class="text-vault-muted text-xs font-monospace">
                   {{ email || "Not set" }}
                 </div>
               </div>
-              <span
-                class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25"
+              <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25"
                 >Active</span
               >
             </div>
@@ -304,8 +278,7 @@ onBeforeMount(async () => {
   border-color: var(--gold-accent);
   background-color: var(--bg-surface-hover);
   color: var(--text-main);
-  box-shadow: 0 0 0 0.2rem
-    color-mix(in srgb, var(--gold-accent) 22%, transparent);
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--gold-accent) 22%, transparent);
 }
 
 .input-group:focus-within .vault-password-input:not(.is-invalid),

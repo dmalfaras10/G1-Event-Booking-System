@@ -34,7 +34,7 @@ const releaseExpiredHolds = async (eventId = null) => {
       },
       {
         arrayFilters: [{ "seat.status": "hold", "seat.expiresAt": { $lte: now } }],
-      }
+      },
     ),
     Booking.updateMany(bookingFilter, {
       $set: { bookingStatus: "cancelled", expiresAt: null },

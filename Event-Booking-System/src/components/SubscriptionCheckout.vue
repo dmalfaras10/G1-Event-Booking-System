@@ -1,29 +1,22 @@
 <template>
   <Teleport to="body">
     <div class="checkout-overlay" @click.self="handleClose">
-      <div
-        class="checkout-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Subscription checkout">
+      <div class="checkout-modal" role="dialog" aria-modal="true" aria-label="Subscription checkout">
         <button
           type="button"
           class="modal-close"
           aria-label="Close checkout"
           :disabled="submitting"
-          @click="handleClose">
+          @click="handleClose"
+        >
           <i class="bi bi-x-lg"></i>
         </button>
 
         <!-- STEP 1: PAYMENT -->
         <div v-if="step === 'payment'" class="modal-body">
-          <span class="modal-kicker mb-2">
-            <i class="bi bi-shield-lock"></i> VIP Membership Checkout
-          </span>
+          <span class="modal-kicker mb-2"> <i class="bi bi-shield-lock"></i> VIP Membership Checkout </span>
           <h2 class="modal-title">Activate {{ plan.subscriptionType }} Tier</h2>
-          <p class="modal-sub">
-            30-day membership pass — confirm your payment details to activate immediately.
-          </p>
+          <p class="modal-sub">30-day membership pass — confirm your payment details to activate immediately.</p>
 
           <div class="order-strip">
             <div class="order-strip-row">
@@ -43,12 +36,7 @@
           <form @submit.prevent="submitSubscription">
             <div class="field">
               <label for="sub-cardholder">Cardholder Name</label>
-              <input
-                id="sub-cardholder"
-                v-model="pay.cardholder"
-                type="text"
-                placeholder="Name on card"
-                required />
+              <input id="sub-cardholder" v-model="pay.cardholder" type="text" placeholder="Name on card" required />
             </div>
             <div class="field">
               <label for="sub-number">Card Number</label>
@@ -58,17 +46,13 @@
                 type="text"
                 placeholder="1234 5678 9012 3456"
                 inputmode="numeric"
-                required />
+                required
+              />
             </div>
             <div class="field-row">
               <div class="field">
                 <label for="sub-expiry">Expiry</label>
-                <input
-                  id="sub-expiry"
-                  v-model="pay.expiry"
-                  type="text"
-                  placeholder="MM/YY"
-                  required />
+                <input id="sub-expiry" v-model="pay.expiry" type="text" placeholder="MM/YY" required />
               </div>
               <div class="field">
                 <label for="sub-cvc">CVC</label>
@@ -79,7 +63,8 @@
                   placeholder="123"
                   maxlength="4"
                   inputmode="numeric"
-                  required />
+                  required
+                />
               </div>
             </div>
 
@@ -90,41 +75,27 @@
               </span>
             </label>
 
-            <div v-if="payError" class="pay-error">
-              <i class="bi bi-exclamation-triangle-fill"></i> {{ payError }}
-            </div>
+            <div v-if="payError" class="pay-error"><i class="bi bi-exclamation-triangle-fill"></i> {{ payError }}</div>
 
             <div class="d-flex gap-2">
-              <button
-                type="button"
-                class="btn-ghost"
-                :disabled="submitting"
-                @click="handleClose">
-                Cancel
-              </button>
+              <button type="button" class="btn-ghost" :disabled="submitting" @click="handleClose">Cancel</button>
               <button class="btn-pay flex-grow-1" type="submit" :disabled="submitting">
                 {{ submitting ? "Activating Pass…" : `Subscribe · ${money(plan.subscriptionPrice)}` }}
               </button>
             </div>
           </form>
 
-          <p class="secure-note">
-            <i class="bi bi-lock-fill"></i> Simulated checkout · card details are never stored
-          </p>
+          <p class="secure-note"><i class="bi bi-lock-fill"></i> Simulated checkout · card details are never stored</p>
         </div>
 
         <!-- STEP 2: CONFIRMATION -->
         <div v-else class="modal-body">
           <div class="confirm-head">
-            <span class="confirm-badge">
-              <i class="bi bi-check-circle-fill"></i> VIP Pass Active
-            </span>
+            <span class="confirm-badge"> <i class="bi bi-check-circle-fill"></i> VIP Pass Active </span>
             <h2 class="modal-title">
               Welcome to <span class="gold">{{ plan.subscriptionType }}</span>
             </h2>
-            <p class="modal-sub">
-              Your membership is now active and reflected on your profile.
-            </p>
+            <p class="modal-sub">Your membership is now active and reflected on your profile.</p>
           </div>
 
           <div class="order-strip">
@@ -143,9 +114,7 @@
           </div>
 
           <div class="modal-actions">
-            <button type="button" class="btn-ghost" @click="emit('close')">
-              Stay on VIP Page
-            </button>
+            <button type="button" class="btn-ghost" @click="emit('close')">Stay on VIP Page</button>
             <button type="button" class="btn-pay btn-pay-inline" @click="goToProfile">
               <i class="bi bi-person-badge"></i> View Profile Status
             </button>
@@ -218,8 +187,7 @@ async function submitSubscription() {
     notyf.success(`${props.plan.subscriptionType} membership activated!`);
     emit("subscribed", data.result);
   } catch (err) {
-    const msg =
-      err.response?.data?.message || "Could not complete subscription. Please try again.";
+    const msg = err.response?.data?.message || "Could not complete subscription. Please try again.";
     payError.value = msg;
     notyf.error(msg);
   } finally {

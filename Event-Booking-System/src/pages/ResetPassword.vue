@@ -48,7 +48,7 @@ async function handleSubmit(event) {
     const response = await api.post("/users/reset-password", {
       email: email.value.trim(),
       token: token.value.trim(),
-      newPassword: newPassword.value
+      newPassword: newPassword.value,
     });
 
     notyf.success(response.data?.message);
@@ -68,43 +68,31 @@ async function handleSubmit(event) {
 <template>
   <div
     data-bs-theme="dark"
-    class="forgot-page container-fluid min-vh-100 d-flex justify-content-center align-items-start pt-5 pb-5 px-3">
-    <div
-      class="card forgot-card w-100 mt-3 mt-md-4 rounded-4 shadow-lg overflow-hidden">
+    class="forgot-page container-fluid min-vh-100 d-flex justify-content-center align-items-start pt-5 pb-5 px-3"
+  >
+    <div class="card forgot-card w-100 mt-3 mt-md-4 rounded-4 shadow-lg overflow-hidden">
       <div class="forgot-card-accent"></div>
 
-      <div
-        class="card-body p-4 p-md-5 d-flex flex-column justify-content-between">
+      <div class="card-body p-4 p-md-5 d-flex flex-column justify-content-between">
         <!-- Header with Centered Bootstrap Icon -->
         <div class="text-center mb-4 pb-3 border-bottom forgot-border-subtle">
           <div class="forgot-icon-container mb-3 mx-auto">
             <i class="bi bi-shield-lock-fill fs-3"></i>
           </div>
-          <span class="badge rounded-pill forgot-badge text-uppercase mb-2">
-            Account Recovery
-          </span>
+          <span class="badge rounded-pill forgot-badge text-uppercase mb-2"> Account Recovery </span>
           <h1 class="h2 fw-bold forgot-text-main mb-1">Reset Password</h1>
-          <p class="forgot-text-muted mb-0">
-            Enter your new password below
-          </p>
+          <p class="forgot-text-muted mb-0">Enter your new password below</p>
         </div>
 
         <!-- Warning if link is missing token or email -->
-        <div
-          v-if="!token || !email"
-          class="alert alert-warning small mb-3"
-          role="alert">
+        <div v-if="!token || !email" class="alert alert-warning small mb-3" role="alert">
           Invalid or incomplete reset link. Please open the full reset link sent to your email.
         </div>
 
         <!-- Reset Password Form -->
         <form @submit="handleSubmit" class="d-flex flex-column gap-3">
           <div>
-            <label
-              for="new-password"
-              class="form-label fw-semibold small forgot-form-label">
-              New Password
-            </label>
+            <label for="new-password" class="form-label fw-semibold small forgot-form-label"> New Password </label>
             <div class="input-group input-group-lg">
               <input
                 id="new-password"
@@ -114,21 +102,21 @@ async function handleSubmit(event) {
                 placeholder="Enter new password"
                 autocomplete="new-password"
                 :disabled="isLoading"
-                required />
+                required
+              />
               <button
                 type="button"
                 class="btn forgot-custom-toggle-btn border-start-0 px-3"
                 :disabled="isLoading"
-                @click="showNewPassword = !showNewPassword">
+                @click="showNewPassword = !showNewPassword"
+              >
                 {{ showNewPassword ? "Hide" : "Show" }}
               </button>
             </div>
           </div>
 
           <div>
-            <label
-              for="confirm-password"
-              class="form-label fw-semibold small forgot-form-label">
+            <label for="confirm-password" class="form-label fw-semibold small forgot-form-label">
               Confirm New Password
             </label>
             <div class="input-group input-group-lg">
@@ -140,44 +128,35 @@ async function handleSubmit(event) {
                 placeholder="Confirm new password"
                 autocomplete="new-password"
                 :disabled="isLoading"
-                required />
+                required
+              />
               <button
                 type="button"
                 class="btn forgot-custom-toggle-btn border-start-0 px-3"
                 :disabled="isLoading"
-                @click="showConfirmPassword = !showConfirmPassword">
+                @click="showConfirmPassword = !showConfirmPassword"
+              >
                 {{ showConfirmPassword ? "Hide" : "Show" }}
               </button>
             </div>
-            <small
-              v-if="confirmPassword && newPassword !== confirmPassword"
-              class="text-danger mt-1 d-block">
+            <small v-if="confirmPassword && newPassword !== confirmPassword" class="text-danger mt-1 d-block">
               Passwords do not match.
             </small>
           </div>
 
           <div class="d-grid mt-2">
-            <button
-              type="submit"
-              class="btn btn-lg forgot-submit-btn fw-bold py-3"
-              :disabled="!isEnabled || isLoading">
+            <button type="submit" class="btn btn-lg forgot-submit-btn fw-bold py-3" :disabled="!isEnabled || isLoading">
               <span v-if="isLoading">
-                <span
-                  class="spinner-border spinner-border-sm me-2"
-                  role="status"></span>
+                <span class="spinner-border spinner-border-sm me-2" role="status"></span>
                 Resetting...
               </span>
-              <span v-else>
-                Reset Password <span class="ms-1">→</span>
-              </span>
+              <span v-else> Reset Password <span class="ms-1">→</span> </span>
             </button>
           </div>
 
           <p class="text-center forgot-text-muted small mb-0 mt-1">
             Back to
-            <router-link to="/login" class="forgot-gold-link fw-semibold ms-1"
-              >Sign in</router-link
-            >
+            <router-link to="/login" class="forgot-gold-link fw-semibold ms-1">Sign in</router-link>
           </p>
         </form>
       </div>
@@ -284,8 +263,7 @@ async function handleSubmit(event) {
 
 .forgot-custom-input:focus {
   border-color: var(--gold-accent);
-  box-shadow: 0 0 0 0.2rem
-    color-mix(in srgb, var(--gold-accent) 22%, transparent);
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--gold-accent) 22%, transparent);
 }
 
 .input-group:focus-within .forgot-custom-input,

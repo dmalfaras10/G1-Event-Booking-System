@@ -290,6 +290,7 @@ The G1 Event Booking System covers the development of a web-based platform for u
   - Scale smoothly without significant performance degradation as users, events, bookings, and tickets increase.
 - **Security**: 
   - Hash passwords securely with Bcrypt and manage authentication/authorization via JSON Web Tokens (JWT).
+  - Implement a secure forgot-password and password-reset mechanism using Brevo SMTP to send password reset emails with time-limited, single-use reset tokens.
   - Perform backend input validation and secure payment processing through the selected gateway, verifying all gateway notifications before updating statuses.
   - Restrict system record management, membership perks, and user data access (bookings, tickets, subscriptions) through rigorous backend authorization and role verification.
   - Protect against common web vulnerabilities (injection, XSS) and prevent exposure of sensitive information in API responses or logs.

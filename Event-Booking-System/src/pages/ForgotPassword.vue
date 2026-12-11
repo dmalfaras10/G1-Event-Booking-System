@@ -25,7 +25,7 @@ async function handleSubmit(event) {
   isLoading.value = true;
   try {
     const response = await api.post("/users/forgot-password", {
-      email: email.value.trim()
+      email: email.value.trim(),
     });
 
     notyf.success(response.data?.message);
@@ -42,35 +42,26 @@ async function handleSubmit(event) {
 <template>
   <div
     data-bs-theme="dark"
-    class="forgot-page container-fluid min-vh-100 d-flex justify-content-center align-items-start pt-5 pb-5 px-3">
-    <div
-      class="card forgot-card w-100 mt-3 mt-md-4 rounded-4 shadow-lg overflow-hidden">
+    class="forgot-page container-fluid min-vh-100 d-flex justify-content-center align-items-start pt-5 pb-5 px-3"
+  >
+    <div class="card forgot-card w-100 mt-3 mt-md-4 rounded-4 shadow-lg overflow-hidden">
       <div class="forgot-card-accent"></div>
 
-      <div
-        class="card-body p-4 p-md-5 d-flex flex-column justify-content-between">
+      <div class="card-body p-4 p-md-5 d-flex flex-column justify-content-between">
         <!-- Header with Centered Bootstrap Icon -->
         <div class="text-center mb-4 pb-3 border-bottom forgot-border-subtle">
           <div class="forgot-icon-container mb-3 mx-auto">
             <i class="bi bi-key-fill fs-3"></i>
           </div>
-          <span class="badge rounded-pill forgot-badge text-uppercase mb-2">
-            Account Recovery
-          </span>
+          <span class="badge rounded-pill forgot-badge text-uppercase mb-2"> Account Recovery </span>
           <h1 class="h2 fw-bold forgot-text-main mb-1">Forgot Password?</h1>
-          <p class="forgot-text-muted mb-0">
-            Enter your email address and we'll send you recovery instructions
-          </p>
+          <p class="forgot-text-muted mb-0">Enter your email address and we'll send you recovery instructions</p>
         </div>
         <!-- Forgot Password Form -->
         <form @submit="handleSubmit" class="d-flex flex-column gap-3">
           <!-- Email Address -->
           <div>
-            <label
-              for="email"
-              class="form-label fw-semibold small forgot-form-label">
-              Email Address
-            </label>
+            <label for="email" class="form-label fw-semibold small forgot-form-label"> Email Address </label>
             <input
               id="email"
               v-model.trim="email"
@@ -78,31 +69,23 @@ async function handleSubmit(event) {
               class="form-control form-control-lg forgot-custom-input"
               placeholder="name@example.com"
               :disabled="isLoading"
-              required />
+              required
+            />
           </div>
           <!-- Submit Button -->
           <div class="d-grid mt-2">
-            <button
-              type="submit"
-              class="btn btn-lg forgot-submit-btn fw-bold py-3"
-              :disabled="!isEnabled || isLoading">
+            <button type="submit" class="btn btn-lg forgot-submit-btn fw-bold py-3" :disabled="!isEnabled || isLoading">
               <span v-if="isLoading">
-                <span
-                  class="spinner-border spinner-border-sm me-2"
-                  role="status"></span>
+                <span class="spinner-border spinner-border-sm me-2" role="status"></span>
                 Sending...
               </span>
-              <span v-else>
-                Send Reset Instructions <span class="ms-1">→</span>
-              </span>
+              <span v-else> Send Reset Instructions <span class="ms-1">→</span> </span>
             </button>
           </div>
           <!-- Footer Link -->
           <p class="text-center forgot-text-muted small mb-0 mt-1">
             Remembered your password?
-            <router-link to="/login" class="forgot-gold-link fw-semibold ms-1"
-              >Sign in</router-link
-            >
+            <router-link to="/login" class="forgot-gold-link fw-semibold ms-1">Sign in</router-link>
           </p>
         </form>
       </div>
@@ -183,8 +166,7 @@ async function handleSubmit(event) {
 
 .forgot-custom-input:focus {
   border-color: var(--gold-accent);
-  box-shadow: 0 0 0 0.2rem
-    color-mix(in srgb, var(--gold-accent) 22%, transparent);
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--gold-accent) 22%, transparent);
 }
 
 .forgot-submit-btn {

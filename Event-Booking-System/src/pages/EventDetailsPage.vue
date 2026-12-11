@@ -28,17 +28,12 @@
     <div class="event-content">
       <div class="banner">
         <div class="banner-media">
-          <img
-            :src="event.image || fallbackImage"
-            :alt="event.name"
-            class="banner-img" />
+          <img :src="event.image || fallbackImage" :alt="event.name" class="banner-img" />
         </div>
         <div class="badge-row">
           <span class="badge badge-magenta">{{ event.category }}</span>
           <span class="badge badge-dark">{{ event.status }}</span>
-          <span v-if="isBookableEvent && allSoldOut" class="badge badge-sold-out">
-            Sold Out
-          </span>
+          <span v-if="isBookableEvent && allSoldOut" class="badge badge-sold-out"> Sold Out </span>
         </div>
         <div class="banner-strip">
           <div class="strip-left">
@@ -54,9 +49,7 @@
       </div>
 
       <div class="mt-3">
-        <span class="event-kicker">
-          <i class="bi bi-stars"></i> G-ONE Curated Event // {{ event.category }}
-        </span>
+        <span class="event-kicker"> <i class="bi bi-stars"></i> G-ONE Curated Event // {{ event.category }} </span>
         <h1 class="event-title">{{ event.name }}</h1>
       </div>
 
@@ -64,23 +57,17 @@
       <div class="meta-grid">
         <div class="meta-card">
           <div class="meta-label">Date &amp; Evening</div>
-          <div class="meta-value">
-            <i class="bi bi-calendar-event"></i> {{ dateLong }}
-          </div>
+          <div class="meta-value"><i class="bi bi-calendar-event"></i> {{ dateLong }}</div>
           <div class="meta-sub">Doors open at {{ doorsOpen }}</div>
         </div>
         <div class="meta-card">
           <div class="meta-label">Show Start</div>
-          <div class="meta-value">
-            <i class="bi bi-clock"></i> {{ time24 }} Sharp
-          </div>
+          <div class="meta-value"><i class="bi bi-clock"></i> {{ time24 }} Sharp</div>
           <div class="meta-sub">Status: {{ event.status }}</div>
         </div>
         <div class="meta-card">
           <div class="meta-label">Venue</div>
-          <div class="meta-value">
-            <i class="bi bi-geo-alt"></i> {{ event.venueName }}
-          </div>
+          <div class="meta-value"><i class="bi bi-geo-alt"></i> {{ event.venueName }}</div>
           <div class="meta-sub">{{ event.address }}</div>
         </div>
       </div>
@@ -114,18 +101,16 @@
       <div class="booking-card">
         <div class="allocation">
           <span class="alloc-badge">Patron Allocation</span>
-            <span :class="['alloc-badge', allocationBadgeClass]">
-              {{ allocationBadgeText }}
-            </span>
+          <span :class="['alloc-badge', allocationBadgeClass]">
+            {{ allocationBadgeText }}
+          </span>
         </div>
 
         <div class="price-range">
           <span class="price-big">{{ priceRange }}</span>
           <span class="price-sub">/ attendee</span>
         </div>
-        <p class="price-note">
-          Select a seating tier and quantity below to choose your exact seats on the venue map.
-        </p>
+        <p class="price-note">Select a seating tier and quantity below to choose your exact seats on the venue map.</p>
 
         <div class="tier-title">
           <span class="tier-label">Select Your Access Tier</span>
@@ -136,11 +121,9 @@
           <div
             v-for="tier in tiers"
             :key="tier.id"
-            :class="[
-              'tier-card',
-              { selected: selectedTierId === tier.id, 'opacity-50': tier.capacity === 0 },
-            ]"
-            @click="selectTier(tier)">
+            :class="['tier-card', { selected: selectedTierId === tier.id, 'opacity-50': tier.capacity === 0 }]"
+            @click="selectTier(tier)"
+          >
             <input
               type="radio"
               :name="event._id"
@@ -148,7 +131,8 @@
               :checked="selectedTierId === tier.id"
               :disabled="tier.capacity === 0"
               @change="selectTier(tier)"
-              class="tier-radio" />
+              class="tier-radio"
+            />
             <div class="tier-body">
               <div class="tier-name-row">
                 <span class="tier-name">{{ tier.name }}</span>
@@ -172,19 +156,11 @@
         <div class="attendees">
           <label class="att-label">Attendees</label>
           <div class="att-control">
-            <button
-              type="button"
-              class="att-btn"
-              :disabled="!selectedTier || qty <= 1"
-              @click="changeQty(-1)">
+            <button type="button" class="att-btn" :disabled="!selectedTier || qty <= 1" @click="changeQty(-1)">
               −
             </button>
             <span class="att-qty">{{ qty }}</span>
-            <button
-              type="button"
-              class="att-btn"
-              :disabled="!selectedTier || qty >= maxQty"
-              @click="changeQty(1)">
+            <button type="button" class="att-btn" :disabled="!selectedTier || qty >= maxQty" @click="changeQty(1)">
               +
             </button>
           </div>
@@ -194,7 +170,8 @@
         <!-- Sold-out or Closed Guard -->
         <div v-if="!isBookableEvent" class="alert alert-warning mt-3 py-2 small">
           <i class="bi bi-info-circle-fill me-1"></i>
-          Bookings are currently closed because this event is <strong>{{ event.status }}</strong>.
+          Bookings are currently closed because this event is <strong>{{ event.status }}</strong
+          >.
         </div>
         <div v-else-if="allSoldOut" class="alert alert-danger mt-3 py-2 small">
           <i class="bi bi-exclamation-triangle-fill me-1"></i>
@@ -217,14 +194,10 @@
         <!-- Order Summary -->
         <div class="order-summary">
           <div v-if="selectedTier" class="order-line">
-            <span class="order-line-name">
-              Pass Allocation ({{ selectedTier.name }} × {{ qty }})
-            </span>
+            <span class="order-line-name"> Pass Allocation ({{ selectedTier.name }} × {{ qty }}) </span>
             <span class="order-line-price">{{ peso(orderTotal) }}</span>
           </div>
-          <div v-else class="order-empty">
-            Select a seating tier to see your order summary.
-          </div>
+          <div v-else class="order-empty">Select a seating tier to see your order summary.</div>
           <div class="order-divider"></div>
           <div class="order-total-header">
             <span class="order-total-label">TOTAL INVESTMENT</span>
@@ -238,12 +211,11 @@
           type="button"
           class="btn btn-gold w-100 checkout-btn"
           :disabled="!canCheckout"
-          @click="openSeatSelection">
+          @click="openSeatSelection"
+        >
           {{ checkoutButtonLabel }}
         </button>
-        <p class="secure-note">
-          Real-Time Seat Locking · 10-Minute Checkout Hold
-        </p>
+        <p class="secure-note">Real-Time Seat Locking · 10-Minute Checkout Hold</p>
       </div>
 
       <!-- Accommodations Card -->
@@ -252,9 +224,7 @@
           <span class="accom-icon">🎟️</span>
           <div class="accom-text">
             <div class="accom-title">Special Patron Accommodations?</div>
-            <div class="accom-sub">
-              Contact our support team for ADA seating or dietary requests.
-            </div>
+            <div class="accom-sub">Contact our support team for ADA seating or dietary requests.</div>
           </div>
         </div>
       </div>
@@ -272,7 +242,8 @@
       :initial-seats="selectedSeats"
       :submitting="isLockingSeats"
       @close="closeSeats"
-      @confirm="onSeatsConfirmed" />
+      @confirm="onSeatsConfirmed"
+    />
 
     <!-- Step 2: Live Checkout & Confirmation Modal -->
     <BookingCheckout
@@ -289,7 +260,8 @@
       currency="₱"
       @cancel-hold="handleCancelHold"
       @confirmed="handleBookingConfirmed"
-      @reset="resetFlow" />
+      @reset="resetFlow"
+    />
   </div>
 </template>
 
@@ -311,8 +283,7 @@ const router = useRouter();
 const { user } = useGlobalStore();
 const notyf = new Notyf({ duration: 3500, position: { x: "right", y: "top" } });
 
-const fallbackImage =
-  "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80";
+const fallbackImage = "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80";
 
 // --- EVENT & LOADING STATE ---
 const event = ref(null);
@@ -342,9 +313,7 @@ const fetchEvent = async (silent = false) => {
 
     // Keep selectedTierId valid if event refreshed
     if (selectedTierId.value) {
-      const stillExists = tiers.value.find(
-        (t) => t.id === selectedTierId.value && t.capacity > 0
-      );
+      const stillExists = tiers.value.find((t) => t.id === selectedTierId.value && t.capacity > 0);
       if (!stillExists) {
         selectedTierId.value = null;
       } else {
@@ -353,8 +322,7 @@ const fetchEvent = async (silent = false) => {
     }
   } catch (err) {
     if (!silent) {
-      loadError.value =
-        err.response?.data?.message || "Unable to load this event right now.";
+      loadError.value = err.response?.data?.message || "Unable to load this event right now.";
     }
   } finally {
     if (!silent) isLoading.value = false;
@@ -371,8 +339,7 @@ watch(currentEventId, () => {
 });
 
 // --- DERIVED EVENT DATES & TIERS ---
-const hhmm = (d) =>
-  `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+const hhmm = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 
 const eventDate = computed(() => (event.value?.date ? new Date(event.value.date) : new Date()));
 const dateLong = computed(() =>
@@ -381,12 +348,10 @@ const dateLong = computed(() =>
     month: "short",
     day: "numeric",
     year: "numeric",
-  })
+  }),
 );
 const time24 = computed(() => hhmm(eventDate.value));
-const doorsOpen = computed(() =>
-  hhmm(new Date(eventDate.value.getTime() - 60 * 60 * 1000))
-);
+const doorsOpen = computed(() => hhmm(new Date(eventDate.value.getTime() - 60 * 60 * 1000)));
 
 const tiers = computed(() =>
   (event.value?.tickets || []).map((ticket) => {
@@ -404,24 +369,14 @@ const tiers = computed(() =>
       perks: ticket.ticketPerks || [],
       seats, // Real embedded seat objects from MongoDB
     };
-  })
+  }),
 );
 
-const isBookableEvent = computed(() =>
-  ["Upcoming", "Live"].includes(event.value?.status)
-);
-const selectedTier = computed(() =>
-  tiers.value.find((t) => t.id === selectedTierId.value)
-);
-const allSoldOut = computed(
-  () => tiers.value.length === 0 || tiers.value.every((t) => t.capacity === 0)
-);
+const isBookableEvent = computed(() => ["Upcoming", "Live"].includes(event.value?.status));
+const selectedTier = computed(() => tiers.value.find((t) => t.id === selectedTierId.value));
+const allSoldOut = computed(() => tiers.value.length === 0 || tiers.value.every((t) => t.capacity === 0));
 const canCheckout = computed(
-  () =>
-    isBookableEvent.value &&
-    !!selectedTier.value &&
-    qty.value > 0 &&
-    selectedTier.value.capacity > 0
+  () => isBookableEvent.value && !!selectedTier.value && qty.value > 0 && selectedTier.value.capacity > 0,
 );
 
 const allocationBadgeText = computed(() => {
@@ -437,13 +392,9 @@ const allocationBadgeClass = computed(() => {
 });
 
 const MAX_SEATS_PER_ORDER = 6;
-const maxQty = computed(() =>
-  Math.min(selectedTier.value?.capacity ?? MAX_SEATS_PER_ORDER, MAX_SEATS_PER_ORDER)
-);
+const maxQty = computed(() => Math.min(selectedTier.value?.capacity ?? MAX_SEATS_PER_ORDER, MAX_SEATS_PER_ORDER));
 
-const orderTotal = computed(() =>
-  selectedTier.value ? selectedTier.value.price * qty.value : 0
-);
+const orderTotal = computed(() => (selectedTier.value ? selectedTier.value.price * qty.value : 0));
 
 const peso = (v) => "₱" + Number(v || 0).toLocaleString("en-PH");
 
@@ -455,9 +406,7 @@ const priceRange = computed(() => {
   return low === high ? peso(low) : `${peso(low)} — ${peso(high)}`;
 });
 
-const totalSeatsLeft = computed(() =>
-  tiers.value.reduce((sum, t) => sum + t.capacity, 0)
-);
+const totalSeatsLeft = computed(() => tiers.value.reduce((sum, t) => sum + t.capacity, 0));
 
 const checkoutButtonLabel = computed(() => {
   if (!isBookableEvent.value) return `Event ${event.value?.status}`;
@@ -522,8 +471,7 @@ async function onSeatsConfirmed(seatCodes) {
     notyf.success("Seats locked for 10 minutes. Complete payment to confirm.");
   } catch (err) {
     const status = err.response?.status;
-    const msg =
-      err.response?.data?.message || "Could not lock selected seats. Please try again.";
+    const msg = err.response?.data?.message || "Could not lock selected seats. Please try again.";
     notyf.error(msg);
 
     if (status === 401 || status === 403) {

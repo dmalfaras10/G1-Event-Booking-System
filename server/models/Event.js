@@ -1,10 +1,5 @@
 const mongoose = require("mongoose");
 
-// Seat subdocument. Embedded inside a ticket tier so the admin seat map and the
-// booking flow read one source of truth. `_id` is disabled because the seat
-// `code` (e.g. "A-1") is the stable public identifier used by the frontend.
-// Section and row live on the seat, not the tier, so a single tier can span
-// several rows or sections.
 const seatSchema = new mongoose.Schema(
   {
     seatSection: {

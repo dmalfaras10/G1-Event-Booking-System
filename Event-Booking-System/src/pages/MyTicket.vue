@@ -9,8 +9,7 @@ const router = useRouter();
 const { user } = useGlobalStore();
 const notyf = new Notyf({ duration: 3500, position: { x: "right", y: "top" } });
 
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80";
+const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80";
 
 // --- STATE ---
 const bookings = ref([]);
@@ -53,8 +52,7 @@ const fetchMyBookings = async () => {
       router.push({ name: "Login" });
       return;
     }
-    loadError.value =
-      err.response?.data?.message || "Failed to load your bookings. Please try again.";
+    loadError.value = err.response?.data?.message || "Failed to load your bookings. Please try again.";
   } finally {
     isLoading.value = false;
   }
@@ -95,8 +93,7 @@ const filteredBookings = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
   return normalizedBookings.value.filter((b) => {
     const matchesStatus =
-      selectedStatus.value === "all" ||
-      String(b.bookingStatus).toLowerCase() === selectedStatus.value;
+      selectedStatus.value === "all" || String(b.bookingStatus).toLowerCase() === selectedStatus.value;
 
     const matchesSearch =
       !q ||
@@ -171,7 +168,7 @@ const printTicketPass = (booking, singleTicket = null) => {
           <div><span>Seat</span><strong>${t.seatCode}</strong></div>
           <div><span>Ticket Code</span><strong class="code">${t.ticketCode}</strong></div>
         </div>
-      </div>`
+      </div>`,
     )
     .join("");
 
@@ -242,7 +239,9 @@ const statusBadgeClass = (status) => {
 <template>
   <section class="py-5 my-tickets-page">
     <!-- Header -->
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4 pb-3 border-bottom border-subtle">
+    <div
+      class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4 pb-3 border-bottom border-subtle"
+    >
       <div>
         <span class="text-uppercase small fw-bold text-gold tracking-label">
           <i class="bi bi-ticket-perforated-fill me-1"></i>Patron Pass Vault
@@ -258,7 +257,8 @@ const statusBadgeClass = (status) => {
           type="button"
           class="btn btn-sm bg-surface border border-subtle text-white px-3 py-2"
           :disabled="isLoading"
-          @click="fetchMyBookings">
+          @click="fetchMyBookings"
+        >
           <i class="bi bi-arrow-clockwise me-1"></i>Refresh
         </button>
         <router-link to="/events" class="btn btn-gold btn-sm px-3 py-2">
@@ -276,7 +276,8 @@ const statusBadgeClass = (status) => {
           type="button"
           class="btn btn-sm rounded-pill px-3 py-1 filter-pill"
           :class="{ active: selectedStatus === st.value }"
-          @click="selectedStatus = st.value">
+          @click="selectedStatus = st.value"
+        >
           {{ st.label }}
         </button>
       </div>
@@ -290,7 +291,8 @@ const statusBadgeClass = (status) => {
             v-model="searchQuery"
             type="text"
             class="form-control"
-            placeholder="Search by booking ref, event, venue, or seat..." />
+            placeholder="Search by booking ref, event, venue, or seat..."
+          />
         </div>
       </div>
     </div>
@@ -308,9 +310,7 @@ const statusBadgeClass = (status) => {
       <i class="bi bi-exclamation-triangle display-5 text-warning mb-3 d-block"></i>
       <h5 class="text-white fw-bold mb-2">Unable to Load Bookings</h5>
       <p class="small text-secondary mb-4">{{ loadError }}</p>
-      <button type="button" class="btn btn-gold btn-sm px-4 py-2" @click="fetchMyBookings">
-        Retry
-      </button>
+      <button type="button" class="btn btn-gold btn-sm px-4 py-2" @click="fetchMyBookings">Retry</button>
     </div>
 
     <!-- Bookings List -->
@@ -318,17 +318,20 @@ const statusBadgeClass = (status) => {
       <article
         v-for="booking in filteredBookings"
         :key="booking._id"
-        class="bg-surface border border-subtle rounded-4 overflow-hidden booking-card">
+        class="bg-surface border border-subtle rounded-4 overflow-hidden booking-card"
+      >
         <div class="row g-0">
           <!-- Event Image -->
           <div class="col-md-3 position-relative">
             <img
               :src="booking.eventImage"
               :alt="booking.eventName"
-              class="w-100 h-100 object-fit-cover booking-thumb" />
+              class="w-100 h-100 object-fit-cover booking-thumb"
+            />
             <span
               class="position-absolute top-0 start-0 m-3 badge text-uppercase"
-              :class="statusBadgeClass(booking.bookingStatus)">
+              :class="statusBadgeClass(booking.bookingStatus)"
+            >
               {{ booking.bookingStatus }}
             </span>
           </div>
@@ -338,9 +341,7 @@ const statusBadgeClass = (status) => {
             <div>
               <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
                 <div>
-                  <span class="extra-small font-monospace text-gold fw-bold">
-                    REF #{{ booking.bookingRef }}
-                  </span>
+                  <span class="extra-small font-monospace text-gold fw-bold"> REF #{{ booking.bookingRef }} </span>
                   <h5 class="fw-bold text-white mb-1 mt-1">{{ booking.eventName }}</h5>
                   <div class="small text-secondary">
                     <i class="bi bi-calendar-event text-gold me-1"></i>
@@ -360,35 +361,30 @@ const statusBadgeClass = (status) => {
               <!-- Tier & Seat Chips -->
               <div class="d-flex flex-wrap align-items-center gap-2 pt-2">
                 <span class="badge bg-dark border border-subtle text-white px-2 py-1">
-                  {{ booking.ticketType }} ({{ booking.totalQty }}
-                  {{ booking.totalQty === 1 ? "seat" : "seats" }})
+                  {{ booking.ticketType }} ({{ booking.totalQty }} {{ booking.totalQty === 1 ? "seat" : "seats" }})
                 </span>
-                <span
-                  v-if="booking.seatSection"
-                  class="badge bg-dark border border-subtle text-secondary px-2 py-1">
+                <span v-if="booking.seatSection" class="badge bg-dark border border-subtle text-secondary px-2 py-1">
                   <i class="bi bi-geo me-1 text-gold"></i>{{ booking.seatSection }}
                 </span>
-                <span
-                  v-for="code in booking.seatCodes"
-                  :key="code"
-                  class="badge badge-magenta px-2 py-1">
+                <span v-for="code in booking.seatCodes" :key="code" class="badge badge-magenta px-2 py-1">
                   Seat {{ code }}
                 </span>
               </div>
             </div>
 
             <!-- Action Bar -->
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 border-top border-subtle">
-              <div class="extra-small text-secondary">
-                Booked on {{ formatDateTime(booking.createdAt) }}
-              </div>
+            <div
+              class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 border-top border-subtle"
+            >
+              <div class="extra-small text-secondary">Booked on {{ formatDateTime(booking.createdAt) }}</div>
 
               <div class="d-flex flex-wrap gap-2">
                 <button
                   v-if="booking.eventId"
                   type="button"
                   class="btn btn-sm bg-dark border border-subtle text-white px-3"
-                  @click="router.push({ name: 'EventDetails', params: { id: booking.eventId } })">
+                  @click="router.push({ name: 'EventDetails', params: { id: booking.eventId } })"
+                >
                   View Event
                 </button>
 
@@ -396,7 +392,8 @@ const statusBadgeClass = (status) => {
                   v-if="booking.tickets.length > 0"
                   type="button"
                   class="btn btn-gold btn-sm px-3"
-                  @click="activeTicketsBooking = booking">
+                  @click="activeTicketsBooking = booking"
+                >
                   <i class="bi bi-qr-code me-1"></i>
                   View E-Tickets ({{ booking.tickets.length }})
                 </button>
@@ -406,7 +403,8 @@ const statusBadgeClass = (status) => {
                   type="button"
                   class="btn btn-sm btn-cancel-outline px-3"
                   :disabled="actionLoadingId === booking._id"
-                  @click="bookingToCancel = booking">
+                  @click="bookingToCancel = booking"
+                >
                   <i class="bi bi-x-circle me-1"></i>
                   {{ booking.bookingStatus === "pending" ? "Release Hold" : "Cancel Booking" }}
                 </button>
@@ -440,16 +438,14 @@ const statusBadgeClass = (status) => {
         @click="
           searchQuery = '';
           selectedStatus = 'all';
-        ">
+        "
+      >
         Reset Filters
       </button>
     </div>
 
     <!-- MODAL 1: DIGITAL E-TICKETS VIEWER -->
-    <div
-      v-if="activeTicketsBooking"
-      class="admin-modal-backdrop"
-      @click.self="activeTicketsBooking = null">
+    <div v-if="activeTicketsBooking" class="admin-modal-backdrop" @click.self="activeTicketsBooking = null">
       <div class="card rounded-4 p-4 shadow-lg admin-modal-card" style="max-width: 680px">
         <div class="d-flex justify-content-between align-items-start mb-3 pb-3 border-bottom border-subtle">
           <div>
@@ -462,17 +458,15 @@ const statusBadgeClass = (status) => {
               {{ formatDateTime(activeTicketsBooking.eventDate) }}
             </div>
           </div>
-          <button
-            type="button"
-            class="btn-close btn-close-white"
-            @click="activeTicketsBooking = null"></button>
+          <button type="button" class="btn-close btn-close-white" @click="activeTicketsBooking = null"></button>
         </div>
 
         <div class="d-flex flex-column gap-3 overflow-auto" style="max-height: 55vh">
           <div
             v-for="ticket in activeTicketsBooking.tickets"
             :key="ticket._id || ticket.ticketCode"
-            class="p-3 rounded-3 ticket-pass-box">
+            class="p-3 rounded-3 ticket-pass-box"
+          >
             <div class="d-flex justify-content-between align-items-start gap-2 pb-2 mb-2 border-bottom border-subtle">
               <div>
                 <div class="fw-bold text-gold small">{{ ticket.ticketType }}</div>
@@ -481,9 +475,7 @@ const statusBadgeClass = (status) => {
                   <template v-if="ticket.seatSection"> · {{ ticket.seatSection }}</template>
                 </div>
               </div>
-              <span
-                class="badge text-uppercase extra-small"
-                :class="statusBadgeClass(ticket.ticketStatus)">
+              <span class="badge text-uppercase extra-small" :class="statusBadgeClass(ticket.ticketStatus)">
                 {{ ticket.ticketStatus }}
               </span>
             </div>
@@ -498,7 +490,8 @@ const statusBadgeClass = (status) => {
                 <button
                   type="button"
                   class="btn btn-sm bg-dark border border-subtle text-gold"
-                  @click="printTicketPass(activeTicketsBooking, ticket)">
+                  @click="printTicketPass(activeTicketsBooking, ticket)"
+                >
                   <i class="bi bi-printer me-1"></i>Print / PDF
                 </button>
               </div>
@@ -510,13 +503,11 @@ const statusBadgeClass = (status) => {
           <button
             type="button"
             class="btn btn-sm bg-dark border border-subtle text-white px-3"
-            @click="activeTicketsBooking = null">
+            @click="activeTicketsBooking = null"
+          >
             Close
           </button>
-          <button
-            type="button"
-            class="btn btn-gold btn-sm px-4"
-            @click="printTicketPass(activeTicketsBooking)">
+          <button type="button" class="btn btn-gold btn-sm px-4" @click="printTicketPass(activeTicketsBooking)">
             <i class="bi bi-download me-1"></i>Print / Save All Passes
           </button>
         </div>
@@ -524,10 +515,7 @@ const statusBadgeClass = (status) => {
     </div>
 
     <!-- MODAL 2: CANCEL / RELEASE CONFIRMATION -->
-    <div
-      v-if="bookingToCancel"
-      class="admin-modal-backdrop"
-      @click.self="bookingToCancel = null">
+    <div v-if="bookingToCancel" class="admin-modal-backdrop" @click.self="bookingToCancel = null">
       <div class="card rounded-4 p-4 shadow-lg admin-modal-card admin-delete-modal-card">
         <h5 class="fw-bold text-white mb-2">
           {{ bookingToCancel.bookingStatus === "pending" ? "Release Seat Hold" : "Cancel Booking" }}
@@ -535,23 +523,25 @@ const statusBadgeClass = (status) => {
         <p class="small text-secondary mb-4">
           Are you sure you want to
           {{ bookingToCancel.bookingStatus === "pending" ? "release your hold" : "cancel your booking" }}
-          for <strong class="text-white">{{ bookingToCancel.eventName }}</strong>
-          (Ref <span class="text-gold font-monospace">#{{ bookingToCancel.bookingRef }}</span>)?
-          Your reserved seats ({{ bookingToCancel.seatCodes.join(", ") }}) will be returned to public availability.
+          for <strong class="text-white">{{ bookingToCancel.eventName }}</strong> (Ref
+          <span class="text-gold font-monospace">#{{ bookingToCancel.bookingRef }}</span
+          >)? Your reserved seats ({{ bookingToCancel.seatCodes.join(", ") }}) will be returned to public availability.
         </p>
         <div class="d-flex justify-content-end gap-2">
           <button
             type="button"
             class="btn btn-sm bg-dark border border-subtle text-white px-3"
             :disabled="actionLoadingId === bookingToCancel._id"
-            @click="bookingToCancel = null">
+            @click="bookingToCancel = null"
+          >
             Keep Booking
           </button>
           <button
             type="button"
             class="btn btn-sm admin-event-delete-confirm-btn px-3"
             :disabled="actionLoadingId === bookingToCancel._id"
-            @click="confirmCancelOrRelease">
+            @click="confirmCancelOrRelease"
+          >
             {{ actionLoadingId === bookingToCancel._id ? "Processing..." : "Yes, Confirm" }}
           </button>
         </div>
@@ -574,7 +564,9 @@ const statusBadgeClass = (status) => {
 }
 
 .booking-card {
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
 }
 
 .booking-card:hover {

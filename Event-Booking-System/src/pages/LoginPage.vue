@@ -56,11 +56,7 @@ async function handleSubmit(event) {
       redirectByUserRole();
     }
   } catch (e) {
-    if (
-      e.response?.status === 400 ||
-      e.response?.status === 401 ||
-      e.response?.status === 404
-    ) {
+    if (e.response?.status === 400 || e.response?.status === 401 || e.response?.status === 404) {
       notyf.error(e.response.data.message);
     } else {
       notyf.error("Login Failed. Please contact administrator.");
@@ -80,35 +76,26 @@ onBeforeMount(() => {
 <template>
   <div
     data-bs-theme="dark"
-    class="login-page container-fluid min-vh-100 d-flex justify-content-center align-items-start pt-5 pb-5 px-3">
-    <div
-      class="card login-card w-100 mt-3 mt-md-4 rounded-4 shadow-lg overflow-hidden">
+    class="login-page container-fluid min-vh-100 d-flex justify-content-center align-items-start pt-5 pb-5 px-3"
+  >
+    <div class="card login-card w-100 mt-3 mt-md-4 rounded-4 shadow-lg overflow-hidden">
       <div class="login-card-accent"></div>
 
-      <div
-        class="card-body p-4 p-md-5 d-flex flex-column justify-content-between">
+      <div class="card-body p-4 p-md-5 d-flex flex-column justify-content-between">
         <!-- Header with Centered Bootstrap Icon -->
         <div class="text-center mb-4 pb-3 border-bottom login-border-subtle">
           <div class="login-icon-container mb-3 mx-auto">
             <i class="bi bi-box-arrow-in-right fs-3"></i>
           </div>
-          <span class="badge rounded-pill login-badge text-uppercase mb-2">
-            Member Access
-          </span>
+          <span class="badge rounded-pill login-badge text-uppercase mb-2"> Member Access </span>
           <h1 class="h2 fw-bold login-text-main mb-1">Welcome Back</h1>
-          <p class="login-text-muted mb-0">
-            Enter your credentials to access your account
-          </p>
+          <p class="login-text-muted mb-0">Enter your credentials to access your account</p>
         </div>
         <!-- Login Form -->
         <form @submit="handleSubmit" class="d-flex flex-column gap-3">
           <!-- Email Address -->
           <div>
-            <label
-              for="email"
-              class="form-label fw-semibold small login-form-label">
-              Email Address
-            </label>
+            <label for="email" class="form-label fw-semibold small login-form-label"> Email Address </label>
             <input
               id="email"
               v-model.trim="email"
@@ -116,15 +103,12 @@ onBeforeMount(() => {
               class="form-control form-control-lg login-custom-input"
               placeholder="name@example.com"
               autocomplete="email"
-              required />
+              required
+            />
           </div>
           <!-- Password -->
           <div>
-            <label
-              for="password"
-              class="form-label fw-semibold small login-form-label">
-              Password
-            </label>
+            <label for="password" class="form-label fw-semibold small login-form-label"> Password </label>
             <div class="input-group input-group-lg">
               <input
                 id="password"
@@ -133,49 +117,33 @@ onBeforeMount(() => {
                 class="form-control login-custom-input border-end-0"
                 placeholder="Enter your password"
                 autocomplete="current-password"
-                required />
+                required
+              />
               <button
                 type="button"
                 class="btn login-custom-toggle-btn border-start-0 px-3"
-                @click="showPassword = !showPassword">
+                @click="showPassword = !showPassword"
+              >
                 {{ showPassword ? "Hide" : "Show" }}
               </button>
             </div>
           </div>
           <!-- Submit Button -->
           <div class="d-grid mt-2">
-            <button
-              type="submit"
-              class="btn btn-lg login-submit-btn fw-bold py-3"
-              :disabled="!isEnabled || isLoading">
+            <button type="submit" class="btn btn-lg login-submit-btn fw-bold py-3" :disabled="!isEnabled || isLoading">
               <span v-if="isLoading">
-                <span
-                  class="spinner-border spinner-border-sm me-2"
-                  role="status"
-                  aria-hidden="true"></span>
+                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
                 Signing In...
               </span>
-              <span v-else>
-                Sign In <span class="ms-1">→</span>
-              </span>
+              <span v-else> Sign In <span class="ms-1">→</span> </span>
             </button>
           </div>
           <!-- Footer Links: Forgot Password & Create Account -->
-          <div
-            class="d-flex justify-content-between align-items-center login-text-muted small mt-1">
-            <router-link
-              to="/forgot-password"
-              class="login-gold-link"
-              @click.prevent>
-              Forgot password?
-            </router-link>
+          <div class="d-flex justify-content-between align-items-center login-text-muted small mt-1">
+            <router-link to="/forgot-password" class="login-gold-link" @click.prevent> Forgot password? </router-link>
             <p class="mb-0">
               Don't have an account?
-              <router-link
-                to="/register"
-                class="login-gold-link fw-semibold ms-1"
-                >Create an account</router-link
-              >
+              <router-link to="/register" class="login-gold-link fw-semibold ms-1">Create an account</router-link>
             </p>
           </div>
         </form>
@@ -285,8 +253,7 @@ onBeforeMount(() => {
 
 .login-custom-input:focus {
   border-color: var(--gold-accent);
-  box-shadow: 0 0 0 0.2rem
-    color-mix(in srgb, var(--gold-accent) 22%, transparent);
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--gold-accent) 22%, transparent);
 }
 
 .input-group:focus-within .login-custom-input,
