@@ -175,6 +175,7 @@ const filteredUserSubscriptions = computed(() => {
   return userSubscriptions.value.filter((sub) => {
     const { planId, tierName } = getSubPlanInfo(sub);
     const { userId, fullName, email } = getSubUserInfo(sub);
+    const status = getSubStatus(sub);
 
     const matchesSearch =
       !query ||
@@ -189,9 +190,13 @@ const filteredUserSubscriptions = computed(() => {
         .toLowerCase()
         .includes(query);
 
-    const matchesStatus = selectedStatus.value ? status === selectedStatus.value : true;
+    const matchesStatus = selectedStatus.value
+      ? status === selectedStatus.value
+      : true;
 
-    const matchesPlan = selectedPlanFilter.value ? planId === String(selectedPlanFilter.value) : true;
+    const matchesPlan = selectedPlanFilter.value
+      ? planId === String(selectedPlanFilter.value)
+      : true;
 
     return matchesSearch && matchesStatus && matchesPlan;
   });
