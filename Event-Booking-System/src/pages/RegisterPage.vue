@@ -64,7 +64,7 @@ async function handleSubmit(event) {
       router.push({ path: "/login" });
     }
   } catch (e) {
-    if (e.response?.status === 400) {
+    if (e.response?.status === 400 || e.response?.status === 409) {
       notyf.error(e.response.data.error);
     } else {
       notyf.error("Registration Failed. Please contact administrator.");
