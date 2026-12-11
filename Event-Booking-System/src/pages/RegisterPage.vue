@@ -65,7 +65,7 @@ async function handleSubmit(event) {
     }
   } catch (e) {
     if (e.response?.status === 400 || e.response?.status === 409) {
-      notyf.error(e.response.data.error);
+      notyf.error(e.response.data.message);
     } else {
       notyf.error("Registration Failed. Please contact administrator.");
     }
