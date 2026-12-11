@@ -6,31 +6,34 @@
         :class="{ 'checkout-modal-wide': step === 'confirmation' }"
         role="dialog"
         aria-modal="true"
-        aria-label="Booking checkout"
-      >
+        aria-label="Booking checkout">
         <button
           type="button"
           class="modal-close"
           aria-label="Close checkout"
           :disabled="payProcessing"
-          @click="handleClose"
-        >
+          @click="handleClose">
           <i class="bi bi-x-lg"></i>
         </button>
 
         <!-- ==================== STEP: PAYMENT ==================== -->
         <div v-if="step === 'payment'" class="modal-body">
-          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-            <span class="modal-kicker mb-0"> <i class="bi bi-shield-lock"></i> Secure Checkout </span>
+          <div
+            class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <span class="modal-kicker mb-0">
+              <i class="bi bi-shield-lock"></i> Secure Checkout
+            </span>
             <span v-if="countdownLabel" class="hold-timer-badge">
-              <i class="bi bi-hourglass-split"></i> Hold expires in {{ countdownLabel }}
+              <i class="bi bi-hourglass-split"></i> Hold expires in
+              {{ countdownLabel }}
             </span>
           </div>
 
           <h2 class="modal-title">Complete Your Booking</h2>
           <p class="modal-sub">
-            Booking Ref: <strong class="gold">{{ booking?.bookingRef }}</strong> — complete payment before the hold
-            timer runs out.
+            Booking Ref:
+            <strong class="gold">{{ booking?.bookingRef }}</strong> — complete
+            payment before the hold timer runs out.
           </p>
 
           <div class="order-strip">
@@ -38,7 +41,9 @@
               <span class="order-strip-label">{{ qty }} × {{ tierName }}</span>
               <span class="order-strip-value">{{ money(subtotal) }}</span>
             </div>
-            <div v-if="seats.length" class="order-strip-row order-strip-row-sub">
+            <div
+              v-if="seats.length"
+              class="order-strip-row order-strip-row-sub">
               <span class="order-strip-label">Locked Seats</span>
               <span class="order-strip-value">{{ seats.join(", ") }}</span>
             </div>
@@ -52,7 +57,6 @@
             <!-- Cardholder Name -->
             <div class="field">
               <label for="co-cardholder">Cardholder Name</label>
-<<<<<<< HEAD
               <input
                 id="co-cardholder"
                 v-model="pay.cardholder"
@@ -64,18 +68,18 @@
                 @input="clearFieldError('cardholder')"
                 @blur="validateField('cardholder')" />
               <span v-if="fieldErrors.cardholder" class="field-error">
-                <i class="bi bi-exclamation-circle"></i> {{ fieldErrors.cardholder }}
+                <i class="bi bi-exclamation-circle"></i>
+                {{ fieldErrors.cardholder }}
               </span>
-=======
-              <input id="co-cardholder" v-model="pay.cardholder" type="text" placeholder="Name on card" required />
->>>>>>> 0b581e5b537283d59b01d652353b00cb8b1ef48d
             </div>
 
             <!-- Card Number -->
             <div class="field">
               <div class="field-label-row">
                 <label for="co-number">Card Number</label>
-                <span v-if="cardBrand" class="card-brand-pill">{{ cardBrand }}</span>
+                <span v-if="cardBrand" class="card-brand-pill">{{
+                  cardBrand
+                }}</span>
               </div>
               <input
                 id="co-number"
@@ -83,26 +87,21 @@
                 type="text"
                 autocomplete="cc-number"
                 inputmode="numeric"
-<<<<<<< HEAD
                 :maxlength="cardBrand === 'Amex' ? 17 : 19"
                 placeholder="4242 4242 4242 4242"
                 :class="{ 'input-invalid': fieldErrors.number }"
                 @input="onCardNumberInput"
                 @blur="validateField('number')" />
               <span v-if="fieldErrors.number" class="field-error">
-                <i class="bi bi-exclamation-circle"></i> {{ fieldErrors.number }}
+                <i class="bi bi-exclamation-circle"></i>
+                {{ fieldErrors.number }}
               </span>
-=======
-                required
-              />
->>>>>>> 0b581e5b537283d59b01d652353b00cb8b1ef48d
             </div>
 
             <!-- Expiry & CVC -->
             <div class="field-row">
               <div class="field">
                 <label for="co-expiry">Expiry</label>
-<<<<<<< HEAD
                 <input
                   id="co-expiry"
                   :value="pay.expiry"
@@ -115,11 +114,9 @@
                   @input="onExpiryInput"
                   @blur="validateField('expiry')" />
                 <span v-if="fieldErrors.expiry" class="field-error">
-                  <i class="bi bi-exclamation-circle"></i> {{ fieldErrors.expiry }}
+                  <i class="bi bi-exclamation-circle"></i>
+                  {{ fieldErrors.expiry }}
                 </span>
-=======
-                <input id="co-expiry" v-model="pay.expiry" type="text" placeholder="MM/YY" required />
->>>>>>> 0b581e5b537283d59b01d652353b00cb8b1ef48d
               </div>
 
               <div class="field">
@@ -130,7 +127,6 @@
                   type="text"
                   autocomplete="cc-csc"
                   inputmode="numeric"
-<<<<<<< HEAD
                   :maxlength="expectedCvcLength"
                   :placeholder="expectedCvcLength === 4 ? '1234' : '123'"
                   :class="{ 'input-invalid': fieldErrors.cvc }"
@@ -139,10 +135,6 @@
                 <span v-if="fieldErrors.cvc" class="field-error">
                   <i class="bi bi-exclamation-circle"></i> {{ fieldErrors.cvc }}
                 </span>
-=======
-                  required
-                />
->>>>>>> 0b581e5b537283d59b01d652353b00cb8b1ef48d
               </div>
             </div>
 
@@ -154,7 +146,11 @@
                   type="checkbox"
                   @change="clearFieldError('terms')" />
                 <span>
-                  I agree to the <router-link to="/about">Booking Rules &amp; Policies</router-link> and refund terms.
+                  I agree to the
+                  <router-link to="/about"
+                    >Booking Rules &amp; Policies</router-link
+                  >
+                  and refund terms.
                 </span>
               </label>
               <span v-if="fieldErrors.terms" class="field-error">
@@ -162,36 +158,59 @@
               </span>
             </div>
 
-            <div v-if="payError" class="pay-error"><i class="bi bi-exclamation-triangle-fill"></i> {{ payError }}</div>
+            <div v-if="payError" class="pay-error">
+              <i class="bi bi-exclamation-triangle-fill"></i> {{ payError }}
+            </div>
 
             <div class="d-flex gap-2">
-              <button type="button" class="btn-ghost" :disabled="payProcessing" @click="handleClose">
+              <button
+                type="button"
+                class="btn-ghost"
+                :disabled="payProcessing"
+                @click="handleClose">
                 Cancel Hold
               </button>
-              <button class="btn-pay flex-grow-1" type="submit" :disabled="payProcessing">
-                {{ payProcessing ? "Confirming Booking…" : `Pay ${money(total)} Now` }}
+              <button
+                class="btn-pay flex-grow-1"
+                type="submit"
+                :disabled="payProcessing">
+                {{
+                  payProcessing
+                    ? "Confirming Booking…"
+                    : `Pay ${money(total)} Now`
+                }}
               </button>
             </div>
           </form>
 
-          <p class="secure-note"><i class="bi bi-lock-fill"></i> Simulated checkout · card details are never stored</p>
+          <p class="secure-note">
+            <i class="bi bi-lock-fill"></i> Simulated checkout · card details
+            are never stored
+          </p>
         </div>
 
         <!-- ==================== STEP: CONFIRMATION ==================== -->
         <div v-else class="modal-body">
           <div class="confirm-head">
-            <span class="confirm-badge"> <i class="bi bi-check-circle-fill"></i> Booking Confirmed </span>
+            <span class="confirm-badge">
+              <i class="bi bi-check-circle-fill"></i> Booking Confirmed
+            </span>
             <h2 class="modal-title">
               Thank you, <span class="gold">{{ userName }}</span>
             </h2>
             <p class="modal-sub">
-              Your seats are confirmed and your digital e-tickets have been saved to your account.
+              Your seats are confirmed and your digital e-tickets have been
+              saved to your account.
             </p>
           </div>
 
           <div class="block-head">
-            <span class="block-title"><i class="bi bi-receipt"></i> Booking Summary</span>
-            <span class="block-count">Ref #{{ confirmedBooking?.bookingRef }}</span>
+            <span class="block-title"
+              ><i class="bi bi-receipt"></i> Booking Summary</span
+            >
+            <span class="block-count"
+              >Ref #{{ confirmedBooking?.bookingRef }}</span
+            >
           </div>
 
           <div class="order-strip">
@@ -217,24 +236,33 @@
             </div>
             <div class="order-strip-row order-strip-total">
               <span>Total Paid</span>
-              <span class="order-strip-value gold">{{ money(confirmedBooking?.totalAmount ?? total) }}</span>
+              <span class="order-strip-value gold">{{
+                money(confirmedBooking?.totalAmount ?? total)
+              }}</span>
             </div>
           </div>
 
           <div class="block-head">
-            <span class="block-title"> <i class="bi bi-ticket-perforated"></i> Digital E-Tickets </span>
+            <span class="block-title">
+              <i class="bi bi-ticket-perforated"></i> Digital E-Tickets
+            </span>
             <span class="block-count">{{ issuedTickets.length }} issued</span>
           </div>
 
           <div class="tickets">
-            <div v-for="ticket in issuedTickets" :key="ticket._id || ticket.ticketCode" class="ticket">
+            <div
+              v-for="ticket in issuedTickets"
+              :key="ticket._id || ticket.ticketCode"
+              class="ticket">
               <div class="ticket-top">
                 <div>
                   <div class="ticket-event">{{ eventName }}</div>
                   <div class="ticket-meta">{{ venue }} · {{ when }}</div>
                 </div>
                 <div class="ticket-side">
-                  <div class="ticket-tier">{{ ticket.ticketType || tierName }}</div>
+                  <div class="ticket-tier">
+                    {{ ticket.ticketType || tierName }}
+                  </div>
                   <div class="ticket-seat">Seat {{ ticket.seatCode }}</div>
                 </div>
               </div>
@@ -247,13 +275,18 @@
           </div>
 
           <p class="ticket-note">
-            <i class="bi bi-info-circle"></i> Present your ticket code at the venue entrance. You can view these anytime
-            in My Tickets.
+            <i class="bi bi-info-circle"></i> Present your ticket code at the
+            venue entrance. You can view these anytime in My Tickets.
           </p>
 
           <div class="modal-actions">
-            <button type="button" class="btn-ghost" @click="emit('reset')">Done</button>
-            <button type="button" class="btn-pay btn-pay-inline" @click="goToMyTickets">
+            <button type="button" class="btn-ghost" @click="emit('reset')">
+              Done
+            </button>
+            <button
+              type="button"
+              class="btn-pay btn-pay-inline"
+              @click="goToMyTickets">
               <i class="bi bi-ticket-perforated"></i> Go to My Tickets
             </button>
           </div>
@@ -305,7 +338,6 @@ const pay = ref({
   terms: false,
 });
 
-<<<<<<< HEAD
 const fieldErrors = reactive({
   cardholder: "",
   number: "",
@@ -327,7 +359,9 @@ const cardBrand = computed(() => {
   return "";
 });
 
-const expectedCardLength = computed(() => (cardBrand.value === "Amex" ? 15 : 16));
+const expectedCardLength = computed(() =>
+  cardBrand.value === "Amex" ? 15 : 16,
+);
 const expectedCvcLength = computed(() => (cardBrand.value === "Amex" ? 4 : 3));
 
 // --- INPUT FORMATTERS ---
@@ -338,7 +372,11 @@ function onCardNumberInput(e) {
 
   if (isAmex) {
     // 4-6-5 grouping for Amex
-    const parts = [digits.slice(0, 4), digits.slice(4, 10), digits.slice(10, 15)].filter(Boolean);
+    const parts = [
+      digits.slice(0, 4),
+      digits.slice(4, 10),
+      digits.slice(10, 15),
+    ].filter(Boolean);
     pay.value.number = parts.join(" ");
   } else {
     // 4-4-4-4 grouping for standard cards
@@ -357,13 +395,16 @@ function onExpiryInput(e) {
     digits = "0" + digits;
   }
 
-  pay.value.expiry = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+  pay.value.expiry =
+    digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
   e.target.value = pay.value.expiry;
   clearFieldError("expiry");
 }
 
 function onCvcInput(e) {
-  const digits = e.target.value.replace(/\D/g, "").slice(0, expectedCvcLength.value);
+  const digits = e.target.value
+    .replace(/\D/g, "")
+    .slice(0, expectedCvcLength.value);
   pay.value.cvc = digits;
   e.target.value = digits;
   clearFieldError("cvc");
@@ -398,7 +439,8 @@ function validateField(field) {
     } else if (name.length < 2) {
       fieldErrors.cardholder = "Enter at least 2 characters.";
     } else if (!/^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ\s'.-]*$/.test(name)) {
-      fieldErrors.cardholder = "Use letters, spaces, hyphens, or apostrophes only.";
+      fieldErrors.cardholder =
+        "Use letters, spaces, hyphens, or apostrophes only.";
     } else {
       fieldErrors.cardholder = "";
     }
@@ -433,7 +475,10 @@ function validateField(field) {
       const currentYear = now.getFullYear();
       const currentMonth = now.getMonth() + 1;
 
-      if (expYear < currentYear || (expYear === currentYear && expMonth < currentMonth)) {
+      if (
+        expYear < currentYear ||
+        (expYear === currentYear && expMonth < currentMonth)
+      ) {
         fieldErrors.expiry = "This card has expired.";
       } else if (expYear > currentYear + 20) {
         fieldErrors.expiry = "Enter a valid expiration year.";
@@ -479,11 +524,9 @@ function validateAllFields() {
 
 // --- COUNTDOWN & FORMATTING ---
 const userName = computed(
-  () => pay.value.cardholder.trim() || user?.firstName || user?.email || "Patron"
+  () =>
+    pay.value.cardholder.trim() || user?.firstName || user?.email || "Patron",
 );
-=======
-const userName = computed(() => pay.value.cardholder.trim() || user?.firstName || user?.email || "Patron");
->>>>>>> 0b581e5b537283d59b01d652353b00cb8b1ef48d
 
 const money = (v) => props.currency + Number(v || 0).toLocaleString("en-PH");
 
@@ -516,7 +559,8 @@ async function processPayment() {
   payError.value = "";
 
   if (!validateAllFields()) {
-    payError.value = "Please correct the highlighted payment details before continuing.";
+    payError.value =
+      "Please correct the highlighted payment details before continuing.";
     return;
   }
 
@@ -532,7 +576,9 @@ async function processPayment() {
     emit("confirmed", data);
   } catch (err) {
     const status = err.response?.status;
-    const msg = err.response?.data?.message || "Payment confirmation failed. Please try again.";
+    const msg =
+      err.response?.data?.message ||
+      "Payment confirmation failed. Please try again.";
     payError.value = msg;
     notyf.error(msg);
 
@@ -765,7 +811,9 @@ onUnmounted(() => {
   color: var(--text-main);
   font-size: 0.88rem;
   padding: 0.62rem 0.75rem;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .field input:focus {
