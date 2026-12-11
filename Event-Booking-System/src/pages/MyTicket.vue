@@ -7,7 +7,7 @@ import { useGlobalStore } from "../stores/global.js";
 
 const router = useRouter();
 const { user } = useGlobalStore();
-const notyf = new Notyf({ duration: 3500, position: { x: "right", y: "top" } });
+const notyf = new Notyf({ duration: 3500, position: { x: "right", y: "bottom" } });
 
 const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80";
 
