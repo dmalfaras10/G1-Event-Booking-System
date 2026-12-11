@@ -372,7 +372,7 @@ const activeTierNames = computed(() => {
 
           <div class="col-md-6">
             <label class="form-label text-vault-muted fw-bold form-field-label">MOBILE NUMBER</label>
-            <input v-model.trim="mobileNo" type="text" class="form-control" placeholder="+63 912 345 6789" />
+            <input v-model.trim="mobileNo" type="text" class="form-control" placeholder="09123456789" />
           </div>
         </div>
       </div>
